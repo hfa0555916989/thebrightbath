@@ -1,6 +1,6 @@
 # PROGRESS — Bright Path Portal
 
-آخر تحديث: 2026-11-15
+آخر تحديث: 2026-12-12
 
 ## المهمة التالية
 **الاختبارات اليدوية الشاملة على بيئة Cloud**، ثم المهمة 8 (النشر).
@@ -132,6 +132,43 @@
 - ربط `thebrightbath.com` من Settings ← Network، وتعديل DNS عند Hostinger كما يطلب Cloud. لا يهدم شيئًا، فالدومين متوقف أصلًا.
 - **تحديث `APP_URL`.**
 - **لا تلغِ الدومين عند Hostinger:** يُلغى فقط خطة الاستضافة إن وُجدت.
+
+## 11. الانتقال إلى Vercel + Next.js (قيد التنفيذ)
+**السبب:** التكلفة (قرار المستخدم 2026-12-12 رغم تحذيرنا من أن الإعادة أغلى من فرق الاستضافة). **الفرع:** `claude/tender-johnson-6owt70`.
+
+**الأسلوب:** مشروع Next.js في `next/` بجانب Laravel. Laravel يبقى كما هو ومرجعًا حيًّا، ولا يُحذف إلا بعد اكتمال المراحل وتشغيل Next فعليًا. الموقع لم يُطلق، فلا ترحيل بيانات.
+
+**القرارات:** Next.js 16 (App Router) + TypeScript + Vitest · Postgres (Neon عبر Vercel Marketplace) · الاختبارات تُنقل مع كل جزء، والمنطق الحساس يُقارَن بمخرجات PHP الفعلية (`next/tests/fixtures/php-vectors.json` يُولَّد بتشغيل نفس تعبيرات PHP).
+
+### المرحلة 1 ✅ — النواة النقية والاختبارات (104 اختبار)
+| الملف | يقابل في Laravel |
+|---|---|
+| `src/lib/neoleap/crypto.ts` | `NeoleapService::encrypt/decrypt/normalize` (مطابق بايتًا لـ PHP) |
+| `src/lib/neoleap/callback.ts` | `handleCallback` و`applyResult` و`reconcilePending` و`refundBooking` (قرارات فقط) |
+| `src/lib/booking/domain.ts` | `Booking` (نافذة الدخول، الإلغاء) و`BookingPaymentService::confirm` والأرباح |
+| `src/lib/booking/reminders.ts` | `SessionReminderService` (خطة التذكير لكل حجز) |
+| `src/lib/calendar/ics.ts` | `BookingCalendar` |
+
+الاختبار المقارن اكتشف خطأ في أول نسخة (تهريب `;` في ICS) وأُصلح. التقريب كـ PHP `round()`. حدّ تذكير الساعة بالكسور كما في Carbon 3.
+
+### المراحل المتبقية (بالترتيب)
+| # | المرحلة | ملاحظات |
+|---|---|---|
+| 2 | قاعدة البيانات: مخطط Drizzle لـ 35 migration، وطبقة وصول، واختبارات على Postgres حقيقي (PGlite أو حاوية) | `users` `consultants` `bookings` `payments` `payment_transactions` `payment_settings` أولًا |
+| 3 | المصادقة: جلسات، أدوار (admin/counselor/client)، رمز بالبريد، Google وApple، Turnstile | اختبارات `LoginCodeTest` و`SocialLoginTest` و`TurnstileTest` |
+| 4 | الحجز والدفع الفعلي: تدفق الحجز والموافقة، طلب صفحة الدفع، مسارا `response`/`error` (تأكيد الإشعار للبنك فقط بعد القبول)، الاسترداد، `payments:reconcile` | اختبارات Neoleap الثلاثة + `BookingFlowTest` |
+| 5 | Daily.co والجلسات وتنبيه الدخول وملفات الجلسة (Vercel Blob خاص) | `DailySessionTest` و`SessionJoinAlertTest` |
+| 6 | البريد: Resend مع طابور (Vercel Queues أو Inngest) والقوالب | `MailTest` |
+| 7 | Cron على Vercel (`payments:reconcile` كل 10 دقائق، التذكيرات كل 5) + `CRON_SECRET` | يتطلب خطة Pro |
+| 8 | لوحات الإدارة والمستشار والعميل والموقع العام (99 View) وSEO | `AdminBookingPageTest` `SeoTest` وغيرهما |
+| 9 | رفع الملفات (Blob) والإعدادات والصور | `CloudStorageTest` |
+| 10 | النشر على Vercel، ثم حذف Laravel وتحديث `CLAUDE.md` | بموافقة المستخدم |
+
+### مخاطر مفتوحة
+- **IP ثابت لبوابة الراجحي:** تأكد من متطلبات البنك. Vercel لا يعطي IP ثابتًا افتراضيًا (Static IPs مدفوع)، وبدونه قد يرفض البنك الطلبات.
+- **`X-FORWARDED-FOR` عند الدفع:** على Vercel يُقرأ من ترويسة `x-forwarded-for` الواردة، وتوضع في طلب الدفع كما هو الآن.
+- **الـ Cron:** الخطة المجانية مرة يوميًا فقط.
+- الاختبارات الحالية (Laravel) تبقى المرجع حتى تُنقل سلوكياتها كلها.
 
 ## مشاكل معروفة (خارج نطاق ما تم)
 - **حفظ الملف الشخصي للمستشار يفشل** (`ConsultantController::updateProfile`): يحفظ `name` و`phone` في جدول `consultants`، وهو لا يحوي هذين العمودين (الاسم في `users`). اكتُشف في المهمة 10؛ بريد الإشعارات له نموذج مستقل فلا يتأثر.
