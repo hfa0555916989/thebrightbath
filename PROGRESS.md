@@ -358,6 +358,12 @@ Laravel كان فيه أمران مجدولان فقط (`routes/console.php`)، 
   - أخطاء التحقق في نماذج الفصول والنتائج لم تكن تظهر في Laravel؛ تظهر الآن رسالة في أعلى الصفحة.
 - لا متغيرات `.env` جديدة ولا migrations. الاختبارات: 761 ناجحًا، البناء ناجح، `npm audit` صفر.
 
+### نشر المعاينة على Vercel + المحتوى الافتراضي (2026-12-12)
+- مشروع Vercel `thebrightbath` مرتبط بالمستودع (مجلد الجذر `next`)، ينشر الفرع `claude/tender-johnson-6owt70`؛ المعاينة: https://thebrightbath.vercel.app . قاعدة Neon من Marketplace (`DATABASE_URL` تلقائي). المتغيرات المضبوطة: `APP_ENCRYPTION_KEY`, `CRON_SECRET`, `APP_URL`, `ADMIN_PATH`, `APP_TIMEZONE`, `MAIL_FROM_*`, `DAILY_API_URL`.
+- `vercel-build` = `drizzle-kit migrate && next build`: الـ migrations تُشغَّل عند كل نشر.
+- **المحتوى الافتراضي:** migration `*_seed_defaults` تنسخ بيانات seeders لارافيل (65 إعداد موقع، 44 عنصر محتوى، 5 اختبارات) بشروط تمنع الكتابة فوق ما عدّله المدير (`ON CONFLICT DO NOTHING`، والمحتوى فقط إن كان الجدول فارغًا). لم نقرأ قاعدة Laravel Cloud الحية (متوقفة وخاصة): ما عُدّل فيها من لوحة الإدارة بعد الـ seeders لم يُنقل.
+- ما زال ناقصًا في المعاينة: بنوك أسئلة الاختبارات (تأتي مع صفحات الاختبارات العامة)، المستشارون، `/uploads/*`، مفاتيح الخدمات الخارجية، حساب المدير.
+
 ### قاعدة الروابط: لا يتغير أي رابط (قرار 2026-12-12)
 **كل روابط الموقع القديم تبقى كما هي حرفيًا** (156 رابطًا: 155 من `routes/*.php` + `/up`)، بأسمائها وطرقها، ومنها روابط الدفع (`/payment/neoleap/response`) والدخول (`/auth/access`) والإيميلات المرسلة سابقًا.
 - **المصدر الواحد:** `next/src/lib/route-manifest.ts` مولَّد آليًا من ملفات Laravel بـ `node scripts/generate-routes.mjs` (مستخرج يقرأ المجموعات والـ prefix وresource وmatch، ويرمي خطأ على أي بناء لا يفهمه بدل تجاهله).
