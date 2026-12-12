@@ -1,4 +1,4 @@
-import { and, eq, lte, sql } from "drizzle-orm";
+import { and, eq, lt, lte, sql } from "drizzle-orm";
 import { addMinutes } from "@/lib/time";
 import type { Db } from "./index";
 import { emailOutbox } from "./schema";
@@ -53,4 +53,9 @@ export async function markFailed(db: Db, row: OutboxRow, error: string, now: Dat
     .set({ status: giveUp ? "failed" : "pending", lastError: error.slice(0, 1000), nextAttemptAt: addMinutes(now, BACKOFF_MINUTES[Math.min(row.attempts, BACKOFF_MINUTES.length) - 1]!) })
     .where(eq(emailOutbox.id, row.id));
   return giveUp ? "failed" : "retry";
+}
+
+/** Delivered emails are kept for a month (to answer "did it send?"), then dropped. */
+export async function deleteOldSentEmails(db: Db, now: Date, keepDays = 30): Promise<number> {
+  return (await db.delete(emailOutbox).where(and(eq(emailOutbox.status, "sent"), lt(emailOutbox.sentAt, addMinutes(now, -keepDays * 24 * 60)))).returning({ id: emailOutbox.id })).length;
 }

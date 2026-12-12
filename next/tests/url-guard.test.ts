@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { INTERNAL_ADMIN_SEGMENT, resolveAdminPath } from "@/lib/admin-path";
+import { CRON_JOBS } from "@/lib/cron-jobs";
 import { routeManifest } from "@/lib/route-manifest";
 
 const APP = fileURLToPath(new URL("../src/app", import.meta.url));
@@ -28,7 +29,7 @@ function pages(dir: string): string[] {
 
 describe("Next لا يقدّم رابطًا لم يكن في الموقع القديم", () => {
   /** Vercel-only plumbing with no Laravel page behind it (the Laravel scheduler ran these in-process). */
-  const INFRA = ["/api/cron/payments-reconcile", "/api/cron/emails-flush"];
+  const INFRA = CRON_JOBS.map((job) => job.path);
   const known = new Set([...routeManifest.map((r) => norm(r.uri)), ...INFRA]);
 
   it("كل page وroute في src/app يقابل رابطًا موجودًا في Laravel", () => {

@@ -56,6 +56,6 @@ export async function destroyUserSessions(db: Db, userId: number, exceptToken?: 
   await db.delete(sessions).where(and(eq(sessions.userId, userId), exceptToken ? ne(sessions.id, sha256(exceptToken)) : undefined));
 }
 
-export async function deleteExpiredSessions(db: Db, now: Date = new Date()): Promise<void> {
-  await db.delete(sessions).where(lt(sessions.expiresAt, now));
+export async function deleteExpiredSessions(db: Db, now: Date = new Date()): Promise<number> {
+  return (await db.delete(sessions).where(lt(sessions.expiresAt, now)).returning({ id: sessions.id })).length;
 }

@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { lt, sql } from "drizzle-orm";
 import type { Rule, Throttle } from "@/lib/auth/rate-limit";
 import { addMinutes } from "@/lib/time";
 import type { Db } from "./index";
@@ -36,4 +36,9 @@ export async function hit(db: Db, rules: Rule[], now: Date = new Date()): Promis
 
 export async function clear(db: Db, rules: Rule[]): Promise<void> {
   for (const rule of rules) await db.delete(rateLimits).where(sql`${rateLimits.key} = ${rule.key}`);
+}
+
+/** Counters whose window has passed are dead weight. */
+export async function deleteExpiredRateLimits(db: Db, now: Date = new Date()): Promise<number> {
+  return (await db.delete(rateLimits).where(lt(rateLimits.resetAt, now)).returning({ key: rateLimits.key })).length;
 }

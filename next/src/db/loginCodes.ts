@@ -59,6 +59,6 @@ export async function consumeLoginCode(db: Db, email: string, code: string, key:
   return consumed.length === 1;
 }
 
-export async function deleteOldLoginCodes(db: Db, now: Date = new Date()): Promise<void> {
-  await db.delete(loginCodes).where(lt(loginCodes.expiresAt, addMinutes(now, -24 * 60)));
+export async function deleteOldLoginCodes(db: Db, now: Date = new Date()): Promise<number> {
+  return (await db.delete(loginCodes).where(lt(loginCodes.expiresAt, addMinutes(now, -24 * 60))).returning({ id: loginCodes.id })).length;
 }
