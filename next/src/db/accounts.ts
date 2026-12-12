@@ -223,3 +223,16 @@ export async function changePassword(db: Db, userId: number, password: string, c
   await db.update(users).set({ password: await hashPassword(password), passwordChangedAt: now }).where(eq(users.id, userId));
   await destroyUserSessions(db, userId, currentToken);
 }
+
+/**
+ * First-admin bootstrap. The new site starts with no admin and no way to make one from the
+ * pages, so the address named in ADMIN_EMAIL becomes the admin the first time its owner
+ * proves control of the inbox (sign-in by emailed code). It only works while no admin exists.
+ */
+export async function claimFirstAdmin(db: Db, user: UserRow, adminEmail: string | undefined): Promise<UserRow> {
+  if (!adminEmail || user.role === "admin" || normalizeEmail(user.email) !== normalizeEmail(adminEmail)) return user;
+  const [existing] = await db.select({ id: users.id }).from(users).where(eq(users.role, "admin")).limit(1);
+  if (existing) return user;
+  const [promoted] = await db.update(users).set({ role: "admin" }).where(eq(users.id, user.id)).returning();
+  return promoted ?? user;
+}

@@ -203,6 +203,54 @@ describe("الدخول برمز البريد", () => {
     expect(replay.session).toBeUndefined();
   });
 
+  describe("أول مدير (ADMIN_EMAIL)", () => {
+    const signIn = async (email: string) => {
+      const c = ctx();
+      await auth.sendLoginCode(c, { email }, visitor({ ip: `10.1.${Math.floor(Math.random() * 250)}.${Math.floor(Math.random() * 250)}` }));
+      const code = c.notifier.of("login_code").at(-1)!.code;
+      return auth.verifyLoginCode(c, email, { code }, visitor());
+    };
+    const roleOf = async (email: string) => (await db.select().from(users).where(eq(users.email, email)))[0]?.role;
+    const withAdminEmail = async (value: string | undefined, run: () => Promise<void>) => {
+      const before = process.env.ADMIN_EMAIL;
+      if (value === undefined) delete process.env.ADMIN_EMAIL;
+      else process.env.ADMIN_EMAIL = value;
+      try {
+        await run();
+      } finally {
+        if (before === undefined) delete process.env.ADMIN_EMAIL;
+        else process.env.ADMIN_EMAIL = before;
+      }
+    };
+
+    it("البريد المحدد يصير مديرًا ويُوجَّه للوحة الإدارة (بغض النظر عن حالة الأحرف)", () =>
+      withAdminEmail(" Owner@Example.test ", async () => {
+        const out = await signIn("owner@example.test");
+        expect(out.redirect).toBe("/control-panel");
+        expect(await roleOf("owner@example.test")).toBe("admin");
+      }));
+
+    it("بريد آخر يبقى عميلًا، ولا يعمل بدون المتغير", async () => {
+      await withAdminEmail("owner@example.test", async () => {
+        await signIn("other@example.test");
+        expect(await roleOf("other@example.test")).toBe("client");
+      });
+      await withAdminEmail(undefined, async () => {
+        await signIn("owner@example.test");
+        expect(await roleOf("owner@example.test")).toBe("client");
+      });
+    });
+
+    it("لا يعمل إن وُجد مدير آخر، ولا يخفض مديرًا", () =>
+      withAdminEmail("owner@example.test", async () => {
+        await createUser(db, { role: "admin", email: "boss@example.test" });
+        await signIn("owner@example.test");
+        expect(await roleOf("owner@example.test")).toBe("client");
+        expect((await signIn("boss@example.test")).redirect).toBe("/control-panel");
+        expect(await roleOf("boss@example.test")).toBe("admin");
+      }));
+  });
+
   it("رمز خاطئ، وبدون بريد محفوظ يعود إلى البداية", async () => {
     const c = ctx();
     await auth.sendLoginCode(c, { email: "new@example.test" }, visitor());

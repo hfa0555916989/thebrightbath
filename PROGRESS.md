@@ -557,3 +557,8 @@ Laravel كان فيه أمران مجدولان فقط (`routes/console.php`)، 
    - `APP_URL=https://thebrightbath.com`.
    - سجل `_dmarc` في DNS.
 5. **Google Search Console:** توثيق الدومين، وإرسال `https://thebrightbath.com/sitemap.xml`.
+
+### أول مدير عبر `ADMIN_EMAIL` + الدومين (2026-12-12)
+- لا يوجد أدمن في قاعدة Neon. المتغير `ADMIN_EMAIL` يرقّي هذا البريد إلى `admin` عند أول دخول برمز البريد، **فقط ما دام لا يوجد أدمن آخر** (`claimFirstAdmin` في `src/db/accounts.ts`، ويُستدعى من `verifyLoginCode`). لا يخفّض أحدًا ولا يعمل بعد وجود أدمن. مضاف إلى `.env.example`. 3 اختبارات جديدة (824 ناجحًا).
+- الدومين `thebrightbath.com` مربوط بمشروع Vercel ويفتح (HTTP 200 عبر أداة Vercel).
+- **معلّق:** (1) العنوان الفعلي لـ`ADMIN_EMAIL` (المُدخل كان نصًا نائبًا غير صالح) ثم ضبطه على Vercel. (2) `RESEND_KEY` على Vercel: دومين `thebrightbath.com` غير موجود في حساب Resend المتاح لي، فلم يُنشأ مفتاح مقيّد. (3) `APP_URL` للإنتاج يصير `https://thebrightbath.com` عند الانتقال النهائي.

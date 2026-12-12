@@ -1,4 +1,4 @@
-import { authenticate, EmailTakenError, findOrCreateAccount, findUserByResetToken, registerUser, requestPasswordReset, resendVerification, resetPassword, verifyEmail } from "@/db/accounts";
+import { authenticate, claimFirstAdmin, EmailTakenError, findOrCreateAccount, findUserByResetToken, registerUser, requestPasswordReset, resendVerification, resetPassword, verifyEmail } from "@/db/accounts";
 import { consumeLoginCode, issueLoginCode } from "@/db/loginCodes";
 import { hit } from "@/db/rateLimit";
 import { createSession, destroySession, type UserRow } from "@/db/sessions";
@@ -205,7 +205,7 @@ export async function verifyLoginCode(ctx: Ctx, email: string | undefined, form:
     return failure(back, form, { code: "الرمز غير صحيح أو انتهت صلاحيته. يمكنك طلب رمز جديد." });
   }
 
-  const user = await findOrCreateAccount(ctx.db, email, null, nowOf(ctx));
+  const user = await claimFirstAdmin(ctx.db, await findOrCreateAccount(ctx.db, email, null, nowOf(ctx)), process.env.ADMIN_EMAIL);
   return { redirect: landing(user, visitor), loginEmail: null, session: await openSession(ctx, user, visitor, true) };
 }
 
