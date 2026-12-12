@@ -102,6 +102,34 @@ export const loginCodes = pgTable(
   (t) => [index("login_codes_email_idx").on(t.email)],
 );
 
+/**
+ * Server-side sessions: the cookie holds a random token, only its SHA-256 is stored here,
+ * so a leaked table cannot be replayed and any session can be revoked (logout, password change).
+ */
+export const sessions = pgTable(
+  "sessions",
+  {
+    /** sha256(token), hex */
+    id: varchar({ length: 64 }).primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ipAddress: varchar("ip_address", { length: 45 }),
+    userAgent: varchar("user_agent", { length: 255 }),
+    expiresAt: instant("expires_at").notNull(),
+    lastActiveAt: instant("last_active_at").notNull().defaultNow(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId), index("sessions_expires_idx").on(t.expiresAt)],
+);
+
+/** Fixed-window counters shared by all serverless instances (login and code throttling). */
+export const rateLimits = pgTable("rate_limits", {
+  key: varchar({ length: 255 }).primaryKey(),
+  count: integer().notNull(),
+  resetAt: instant("reset_at").notNull(),
+});
+
 // ── Consultants & bookings ─────────────────────────────────────────────
 
 export const consultants = pgTable("consultants", {

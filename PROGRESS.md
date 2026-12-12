@@ -170,10 +170,28 @@
 - التواريخ `timestamptz` وتُخزن UTC.
 - `drizzle-orm`/`drizzle-kit` على `1.0.0-rc.6` (الإصدار المستقر 0.45 لا يتوافق مع kit الخالي من الثغرات؛ `npm audit` صفر). **راجع الإصدار قبل الإنتاج.**
 
+### المرحلة 3 ✅ — المصادقة (260 اختبارًا إجمالًا)
+النواة والبيانات جاهزة ومختبرة؛ **صفحات الدخول والمسارات (HTTP) تُبنى مع اللوحات في المرحلة 8**، والإيميلات في المرحلة 6.
+
+| الوحدة | يقابل في Laravel |
+|---|---|
+| `lib/auth/password.ts` | تجزئة scrypt بدل bcrypt (لا مستخدمين حاليين فلا ترحيل) |
+| `lib/auth/login-code.ts` + `db/loginCodes.ts` | `LoginCodeService` (الرمز يُجزَّأ بـ HMAC مفتاحي بدل bcrypt: 10⁶ احتمال تُكسر بسهولة من جدول مسرّب) |
+| `lib/auth/google.ts` | `GoogleLogin` (بلا Socialite: تبادل رمز OAuth مباشرة، وحالة `state` تُقارن مع كوكي) |
+| `lib/auth/apple.ts` + `jwt.ts` | `AppleLogin` + `IdTokens` (توقيع ES256 والتحقق من RS256 بمفاتيح Apple بلا مكتبات خارجية) |
+| `lib/auth/turnstile.ts` | `App\Rules\Turnstile` (يفشل مغلقًا عند انقطاع Cloudflare) |
+| `lib/auth/access.ts` | `homeFor` و`canAccessAdmin` و`safeRedirect` (يمنع open redirect في "intended") |
+| `db/accounts.ts` | `AccountLogin` + التسجيل والتفعيل واستعادة كلمة المرور وتغييرها |
+| `db/sessions.ts` | جلسات في القاعدة (تجزئة الرمز فقط)، تُلغى عند تغيير كلمة المرور |
+| `db/rateLimit.ts` | `RateLimiter` بجدول مشترك: دخول 5/دقيقة لكل IP، رمز البريد 3/دقيقة لكل بريد و20/ساعة لكل IP |
+
+**تحسينات عن Laravel:** رموز التفعيل واستعادة كلمة المرور تُخزَّن مجزأة (كانت نصًّا صريحًا)؛ إعادة تعيين كلمة المرور تُنهي كل الجلسات؛ إنشاء الحساب بالبريد متزامن آمن (لا حسابان لنفس البريد)؛ الرمز لا يُستهلك مرتين تحت الطلبات المتزامنة.
+
+**متغيرات جديدة:** `ADMIN_PATH` و`GOOGLE_CLIENT_ID/SECRET` و`APPLE_CLIENT_ID/TEAM_ID/KEY_ID/PRIVATE_KEY` (في `next/.env.example`)، وجدولان جديدان (`sessions` و`rate_limits`) في migration جديد.
+
 ### المراحل المتبقية (بالترتيب)
 | # | المرحلة | ملاحظات |
 |---|---|---|
-| 3 | المصادقة: جلسات، أدوار (admin/counselor/client)، رمز بالبريد، Google وApple، Turnstile | اختبارات `LoginCodeTest` و`SocialLoginTest` و`TurnstileTest` |
 | 4 | الحجز والدفع الفعلي: تدفق الحجز والموافقة، طلب صفحة الدفع، مسارا `response`/`error` (تأكيد الإشعار للبنك فقط بعد القبول)، الاسترداد، `payments:reconcile` | اختبارات Neoleap الثلاثة + `BookingFlowTest` |
 | 5 | Daily.co والجلسات وتنبيه الدخول وملفات الجلسة (Vercel Blob خاص) | `DailySessionTest` و`SessionJoinAlertTest` |
 | 6 | البريد: Resend مع طابور (Vercel Queues أو Inngest) والقوالب | `MailTest` |
