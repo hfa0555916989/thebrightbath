@@ -3,7 +3,7 @@ import { getDb } from "@/db";
 import { encryptionKeyFromEnv } from "@/lib/crypto/secret";
 import { dailyConfigFromEnv } from "@/lib/daily/client";
 import { mailConfigFromEnv } from "@/lib/email/resend";
-import { blobPrivateStore } from "@/lib/storage/blob-store";
+import { blobPrivateStore, blobPublicStore } from "@/lib/storage/blob-store";
 import type { Ctx } from "./context";
 import { deliverPending, OutboxNotifier } from "./mail";
 
@@ -17,6 +17,7 @@ export function runtimeContext(): Ctx {
     key: encryptionKeyFromEnv(),
     daily: dailyConfigFromEnv(),
     store: blobPrivateStore,
+    uploads: blobPublicStore,
     notifier: { send: async () => {} },
   };
 

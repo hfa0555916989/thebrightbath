@@ -7,6 +7,8 @@ import { canAccessAdmin, type Role } from "@/lib/auth/access";
 import { currentUser, SESSION_COOKIE } from "@/lib/auth/session-cookie";
 import { routePath } from "@/lib/routes";
 import { adminUpdateStatus } from "@/services/bookings";
+import { createConsultant, saveConsultantSchedule } from "@/services/adminConsultants";
+import { fileOf } from "@/services/uploads";
 import { nowOf, UserFacingError } from "@/services/context";
 import { updateClientProfile } from "@/services/profile";
 import { runtimeContext } from "@/services/runtime";
@@ -43,4 +45,18 @@ export async function updateBookingAction(data: FormData): Promise<void> {
     return;
   }
   await finish({ redirect: back, flash: { success: "تم تحديث الحجز بنجاح" } });
+}
+
+/** POST {admin}/consultants (the create form posts from its own page; the index page owns that URL) */
+export async function createConsultantAction(data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  const flash = await createConsultant(ctx, formValues(data), await fileOf(data, "photo"));
+  await finish({ redirect: flash.errors ? routePath("admin.consultants.create") : routePath("admin.consultants.index"), flash });
+}
+
+/** PUT {admin}/consultants/{id}/schedule (bound to the consultant id by its page) */
+export async function saveConsultantScheduleAction(consultantId: number, data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  const flash = await saveConsultantSchedule(ctx, consultantId, formValues(data));
+  await finish({ redirect: routePath("admin.consultants.schedule", { consultant: consultantId }), flash });
 }

@@ -5,6 +5,7 @@ import type { FetchLike } from "@/lib/neoleap/gateway";
 import type { DailyConfig } from "@/lib/daily/client";
 import type { Notifier } from "@/lib/notify";
 import type { PrivateStore } from "@/lib/storage/private-store";
+import type { PublicStore } from "@/lib/storage/public-store";
 
 /** Everything a service needs; tests inject fakes, routes inject the real ones. */
 export interface Ctx {
@@ -17,6 +18,8 @@ export interface Ctx {
   daily?: DailyConfig;
   /** Private files (session files): Vercel Blob in production */
   store?: PrivateStore;
+  /** Public uploads (photos, images): Vercel Blob in production */
+  uploads?: PublicStore;
   now?: () => Date;
   log?: Pick<Console, "error" | "info">;
 }
