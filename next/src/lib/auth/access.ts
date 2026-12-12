@@ -1,4 +1,4 @@
-import { paths } from "@/lib/routes";
+import { routePath } from "@/lib/routes";
 
 export type Role = "admin" | "counselor" | "client";
 
@@ -6,11 +6,11 @@ export type Role = "admin" | "counselor" | "client";
 export function homeFor(role: Role): string {
   switch (role) {
     case "admin":
-      return paths.adminDashboard();
+      return routePath("admin.dashboard");
     case "counselor":
-      return paths.consultantDashboard();
+      return routePath("consultant.dashboard");
     default:
-      return paths.clientDashboard();
+      return routePath("client.dashboard");
   }
 }
 

@@ -1,0 +1,24 @@
+# الطريق المشرق للتدريب والتطوير - thebrightbath.com
+
+User-agent: *
+Allow: /
+
+# Signed-in areas (also marked noindex). The admin panel is deliberately not
+# listed here: it requires an admin login and its path should not be advertised.
+Disallow: /dashboard
+Disallow: /my-bookings
+Disallow: /my-results
+Disallow: /my-sessions
+Disallow: /my-invoices
+Disallow: /profile
+Disallow: /booking/
+Disallow: /video-call/
+Disallow: /consultant/
+Disallow: /payment/
+Disallow: /auth/
+Disallow: /forgot-password
+Disallow: /reset-password/
+Disallow: /verify-email/
+Disallow: /api/
+
+Sitemap: https://thebrightbath.com/sitemap.xml

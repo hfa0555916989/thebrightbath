@@ -189,6 +189,16 @@
 
 **متغيرات جديدة:** `ADMIN_PATH` و`GOOGLE_CLIENT_ID/SECRET` و`APPLE_CLIENT_ID/TEAM_ID/KEY_ID/PRIVATE_KEY` (في `next/.env.example`)، وجدولان جديدان (`sessions` و`rate_limits`) في migration جديد.
 
+### قاعدة الروابط: لا يتغير أي رابط (قرار 2026-12-12)
+**كل روابط الموقع القديم تبقى كما هي حرفيًا** (156 رابطًا: 155 من `routes/*.php` + `/up`)، بأسمائها وطرقها، ومنها روابط الدفع (`/payment/neoleap/response`) والدخول (`/auth/access`) والإيميلات المرسلة سابقًا.
+- **المصدر الواحد:** `next/src/lib/route-manifest.ts` مولَّد آليًا من ملفات Laravel بـ `node scripts/generate-routes.mjs` (مستخرج يقرأ المجموعات والـ prefix وresource وmatch، ويرمي خطأ على أي بناء لا يفهمه بدل تجاهله).
+- **البناء:** `route(name, params)` مطلق بـ `APP_URL` (للإيميلات)، و`routePath()` نسبي (للصفحات)، بأنواع تمنع اسمًا خاطئًا أو باراميترًا ناقصًا وقت البناء. **ممنوع كتابة رابط يدويًا.**
+- **الحراسة (`tests/routes.test.ts` و`tests/url-guard.test.ts`):** المانيفست يطابق ملفات Laravel، وكل `route('...')` مستخدم في عروض Laravel وكوده معرَّف، و29 رابطًا محوريًا بالحرف، ولا يجوز لأي page في Next أن تقدّم رابطًا ليس في المانيفست.
+- **مسار الإدارة:** الصفحات تحت `src/app/internal-admin/` ويحوّلها `src/proxy.ts` من `ADMIN_PATH` (يُقرأ وقت التشغيل، والمقطع الداخلي مغلق). جُرّب فعليًا. (اسم يبدأ بـ `_` لا يصلح: Next يعدّه مجلدًا خاصًا.)
+- **الملفات الثابتة:** `favicon.png` و`robots.txt` و`images/*` نُسخت إلى `next/public/` بنفس الروابط. روابط `/uploads/...` ستبقى أيضًا: تُحوَّل إلى Vercel Blob بـ rewrite في المرحلة 9 دون تغيير ما هو مخزن في القاعدة.
+- **الـ HTTP methods:** تبقى كما هي (مثل `payment/neoleap/*` تقبل GET وPOST، وإشعار Apple يُستثنى من CSRF).
+- عند تعديل أي route في Laravel أثناء التعايش: أعد توليد المانيفست وإلا فشل الاختبار.
+
 ### المراحل المتبقية (بالترتيب)
 | # | المرحلة | ملاحظات |
 |---|---|---|
@@ -207,6 +217,9 @@
 - الاختبارات الحالية (Laravel) تبقى المرجع حتى تُنقل سلوكياتها كلها.
 
 ## مشاكل معروفة (اكتُشفت أثناء النقل — في Laravel)
+- `resources/views/consultations/my-bookings.blade.php:64` يستخدم `route('meeting.join')` وهذا المسار **غير معرَّف** (يرمي `RouteNotFoundException` عند عرضه). الصحيح `video-call.join`، وهو ما سيُستخدم في Next.
+- `routes/api.php` فيه `/api/user` بحارس `auth:sanctum` والحزمة غير مثبتة: مسار ميت، لم يُنقل.
+
 - `Consultant::commission_rate` مذكور في `$fillable` ويُقرأ في `BookingPaymentService`، **لكن لا migration تنشئ العمود**، فالعمولة تقع دائمًا على الافتراضي 20%. وصفحة إعدادات العمولة في الإدارة (`FinanceController::updateSettings`) لا تحفظ شيئًا. النسخة الجديدة فيها العمود فعلًا.
 - `Consultant::isAvailableAt` يعدّ جلسة تبدأ لحظة انتهاء أخرى تعارضًا (حدود شاملة). نُقل كما هو؛ قرّر إن كان مقصودًا.
 
