@@ -27,7 +27,9 @@ function pages(dir: string): string[] {
 }
 
 describe("Next لا يقدّم رابطًا لم يكن في الموقع القديم", () => {
-  const known = new Set(routeManifest.map((r) => norm(r.uri)));
+  /** Vercel-only plumbing with no Laravel page behind it (the Laravel scheduler ran these in-process). */
+  const INFRA = ["/api/cron/payments-reconcile"];
+  const known = new Set([...routeManifest.map((r) => norm(r.uri)), ...INFRA]);
 
   it("كل page وroute في src/app يقابل رابطًا موجودًا في Laravel", () => {
     const invented = pages(APP)

@@ -189,6 +189,28 @@
 
 **متغيرات جديدة:** `ADMIN_PATH` و`GOOGLE_CLIENT_ID/SECRET` و`APPLE_CLIENT_ID/TEAM_ID/KEY_ID/PRIVATE_KEY` (في `next/.env.example`)، وجدولان جديدان (`sessions` و`rate_limits`) في migration جديد.
 
+### المرحلة 4 ✅ — الحجز والدفع (364 اختبارًا إجمالًا)
+المنطق والخدمات و**مسارات الدفع الثلاثة** جاهزة ومختبرة. **صفحات العرض** (نموذج الحجز، صفحتا النجاح والفشل، `POST /booking/{booking}/pay`، أزرار الموافقة/الرفض/الإلغاء) تُبنى في المرحلة 8 لأنها تحتاج واجهة ورسائل flash؛ الخدمات التي ستستدعيها جاهزة وتُرجع الرسائل العربية نفسها.
+
+| الوحدة | يقابل في Laravel |
+|---|---|
+| `lib/neoleap/gateway.ts` | `NeoleapService::requestPaymentToken/supportRequest/newTrackId` (عميل HTTP بـ `fetch` مُحقَن؛ ترويسة `X-FORWARDED-FOR`) |
+| `lib/client-ip.ts` | `$request->ips()` من `x-forwarded-for` ثم `x-real-ip` |
+| `services/payments.ts` | `createPaymentForBooking`، `testConnection`، `handleCallback` + إيميلات التأكيد، `refundBooking`، `reconcilePending` |
+| `services/bookings.ts` | `BookingFlowService` + `ConsultationController::book/cancel` + موافقة/رفض المستشار + تحديث الإدارة للحالة + استرداد الإدارة |
+| `lib/payment-http.ts` | `PaymentController::neoleapCallback/getStatus` |
+| `app/payment/neoleap/{response,error}/route.ts` | نفس الرابطين (GET وPOST): إشعار JSON يُؤكَّد للبنك `status 1` فقط بعد القبول، وإلا `status 2`؛ وتحويل المتصفح إلى `payment.success`/`payment.failed` |
+| `app/payment/status/[transactionId]/route.ts` | `payment.status` (صاحب الحجز فقط، وإلا 404) |
+| `app/api/cron/payments-reconcile/route.ts` + `vercel.json` | `payments:reconcile` (كل 10 دقائق، `Authorization: Bearer CRON_SECRET`، بلا سر = مرفوض) |
+| `lib/notify.ts` | منفذ الإشعارات (يقابل Mailables): الخدمات تقول *ماذا حدث*، وتنفيذ Resend في المرحلة 6. فشل الإرسال يُسجَّل ولا يُفشل الدفع ولا الحجز |
+
+- **رابط جديد للبنية فقط:** `/api/cron/payments-reconcile` (Laravel كان يشغّل المجدول داخليًا بلا رابط). أُضيف إلى قائمة استثناء صريحة في `tests/url-guard.test.ts`.
+- **ملاحظة:** كوكي الجلسة `bp_session` (`lib/auth/session-cookie.ts`)؛ تُكتب عند بناء صفحات الدخول في المرحلة 8.
+- **الاختبارات:** منقولة من `NeoleapPaymentTest` و`NeoleapRefundAndInquiryTest` و`BookingFlowTest` وجزء من `BookingApprovalTest`/`AdminBookingPageTest` (طلبات البنك المسجلة بالحقول الدقيقة، الاسترداد لا يتكرر، مدى PROCESSING، الاستعلام، إلغاء الإدارة مرة واحدة، أولوية بريد الإدارة…). جُرّب تخريب متعمد (تأكيد دائم للبنك، تعطيل قفل الاسترداد، تعطيل فحص الحالة عند الموافقة) فالتقطته الاختبارات.
+- **اختلاف طفيف:** `book()` يتحقق من الحقول برسائل عربية مختصرة (Laravel كان يعتمد رسائل التحقق الافتراضية).
+- **سلوك موروث لم يُغيَّر:** يمكن حجز وقت مضى اليوم نفسه (التحقق على التاريخ فقط) كما في Laravel.
+- **متغيرات `.env` جديدة:** `SUPERVISOR_EMAIL` (اختياري، يقابل Laravel) في `next/.env.example`؛ `CRON_SECRET` موجود (يجب ضبطه على Vercel وإلا رُفض الـ cron). **أمر:** لا migrations جديدة.
+
 ### قاعدة الروابط: لا يتغير أي رابط (قرار 2026-12-12)
 **كل روابط الموقع القديم تبقى كما هي حرفيًا** (156 رابطًا: 155 من `routes/*.php` + `/up`)، بأسمائها وطرقها، ومنها روابط الدفع (`/payment/neoleap/response`) والدخول (`/auth/access`) والإيميلات المرسلة سابقًا.
 - **المصدر الواحد:** `next/src/lib/route-manifest.ts` مولَّد آليًا من ملفات Laravel بـ `node scripts/generate-routes.mjs` (مستخرج يقرأ المجموعات والـ prefix وresource وmatch، ويرمي خطأ على أي بناء لا يفهمه بدل تجاهله).
@@ -202,7 +224,6 @@
 ### المراحل المتبقية (بالترتيب)
 | # | المرحلة | ملاحظات |
 |---|---|---|
-| 4 | الحجز والدفع الفعلي: تدفق الحجز والموافقة، طلب صفحة الدفع، مسارا `response`/`error` (تأكيد الإشعار للبنك فقط بعد القبول)، الاسترداد، `payments:reconcile` | اختبارات Neoleap الثلاثة + `BookingFlowTest` |
 | 5 | Daily.co والجلسات وتنبيه الدخول وملفات الجلسة (Vercel Blob خاص) | `DailySessionTest` و`SessionJoinAlertTest` |
 | 6 | البريد: Resend مع طابور (Vercel Queues أو Inngest) والقوالب | `MailTest` |
 | 7 | Cron على Vercel (`payments:reconcile` كل 10 دقائق، التذكيرات كل 5) + `CRON_SECRET` | يتطلب خطة Pro |
