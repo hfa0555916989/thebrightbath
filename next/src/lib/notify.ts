@@ -13,6 +13,10 @@ export type Notification =
   | { type: "booking_confirmation"; bookingId: number; to: string; audience: "client" | "consultant"; withPayment: boolean }
   | { type: "invoice"; bookingId: number; to: string }
   | { type: "consultant_earnings"; bookingId: number; to: string }
+  | { type: "session_reminder"; bookingId: number; to: string; audience: "client" | "consultant"; kind: "open" | "1h" | "24h" }
+  | { type: "welcome"; to: string; name: string; email: string; verificationUrl: string }
+  | { type: "password_reset"; to: string; name: string; email: string; resetUrl: string }
+  | { type: "login_code"; to: string; code: string; minutes: number }
   | { type: "participant_joined"; bookingId: number; to: string; audience: "client" | "consultant" }
   | { type: "booking_status_notice"; bookingId: number; to: string; audience: "client" | "consultant"; event: CancelEvent };
 
@@ -25,6 +29,6 @@ export async function notifySafely(notifier: Notifier, notification: Notificatio
   try {
     await notifier.send(notification);
   } catch (error) {
-    log.error("Notification failed", { type: notification.type, bookingId: notification.bookingId, error: String(error) });
+    log.error("Notification failed", { type: notification.type, bookingId: "bookingId" in notification ? notification.bookingId : null, error: String(error) });
   }
 }

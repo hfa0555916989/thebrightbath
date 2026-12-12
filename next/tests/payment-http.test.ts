@@ -113,3 +113,14 @@ describe("أدوات مساعدة", () => {
     expect(clientIps(new Headers())).toEqual([]);
   });
 });
+
+describe("إعداد البريد", () => {
+  it("المرسل من البيئة مع افتراضي", async () => {
+    const { mailConfigFromEnv } = await import("@/lib/email/resend");
+    delete process.env.MAIL_FROM_ADDRESS;
+    expect(mailConfigFromEnv().fromAddress).toBe("noreply@thebrightbath.com");
+    process.env.MAIL_FROM_ADDRESS = "x@y.test";
+    expect(mailConfigFromEnv().fromAddress).toBe("x@y.test");
+    delete process.env.MAIL_FROM_ADDRESS;
+  });
+});

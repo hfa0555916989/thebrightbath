@@ -520,3 +520,30 @@ export const siteSettings = pgTable("site_settings", {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
+
+// ── Email outbox (replaces Laravel's jobs table for mail) ──────────────
+
+/**
+ * Every email is written here first and then delivered (right away, and again by the
+ * cron job if that failed): nothing is lost when Resend is down, like the old queue.
+ */
+export const emailOutbox = pgTable(
+  "email_outbox",
+  {
+    id: id(),
+    type: varchar({ length: 64 }).notNull(),
+    toEmail: varchar("to_email", { length: 255 }).notNull(),
+    subject: varchar({ length: 500 }).notNull(),
+    html: text().notNull(),
+    attachments: jsonb().$type<{ filename: string; contentType: string; content: string }[]>().notNull().default([]),
+    /** pending → sent, or failed after too many attempts */
+    status: varchar({ length: 16 }).notNull().default("pending"),
+    attempts: integer().notNull().default(0),
+    lastError: text("last_error"),
+    nextAttemptAt: instant("next_attempt_at").notNull().defaultNow(),
+    sentAt: instant("sent_at"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("email_outbox_due_idx").on(t.status, t.nextAttemptAt)],
+);
