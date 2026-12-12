@@ -36,6 +36,7 @@ describe("middleware auth", () => {
   it("يحدد الصفحات المحمية", () => {
     for (const p of ["/my-bookings", "/booking/5/payment", "/dashboard", "/consultations/3/book"]) expect(requiresAuth(p, "control-panel"), p).toBe(p !== "/consultations/3/book");
     for (const p of ["/", "/consultations", "/consultations/3", "/payment/success", "/about"]) expect(requiresAuth(p, "control-panel"), p).toBe(false);
+    for (const p of ["/consultant/dashboard", "/consultant/pending-requests", "/consultant/sessions", "/consultant/schedule", "/consultant/earnings", "/consultant/profile", "/consultant/client/4"]) expect(requiresAuth(p, "control-panel"), p).toBe(true);
   });
 
   it("الزائر يُحوَّل لصفحة الدخول ويُحفظ المسار المقصود", () => {

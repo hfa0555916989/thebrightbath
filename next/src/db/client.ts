@@ -33,7 +33,7 @@ export interface PaymentView {
   booking: { consultant: { user: { name: string } } } | null;
 }
 
-const toAttempt = (a: typeof assessmentAttempts.$inferSelect): AttemptView => ({
+export const toAttemptView = (a: typeof assessmentAttempts.$inferSelect): AttemptView => ({
   id: a.id,
   user_id: a.userId,
   assessment_name: a.assessmentName,
@@ -51,14 +51,14 @@ const clampPage = (page: number) => Math.max(1, Math.floor(page) || 1);
 
 export async function attemptById(db: Db, id: number): Promise<AttemptView | null> {
   const [row] = await db.select().from(assessmentAttempts).where(eq(assessmentAttempts.id, id));
-  return row ? toAttempt(row) : null;
+  return row ? toAttemptView(row) : null;
 }
 
 export async function resultsPage(db: Db, userId: number, page: number): Promise<Page<AttemptView>> {
   const where = eq(assessmentAttempts.userId, userId);
   const [{ total } = { total: 0 }] = await db.select({ total: count() }).from(assessmentAttempts).where(where);
   const rows = await db.select().from(assessmentAttempts).where(where).orderBy(desc(assessmentAttempts.createdAt), desc(assessmentAttempts.id)).limit(10).offset(offsetOf(page));
-  return pageOf(rows.map(toAttempt), clampPage(page), total);
+  return pageOf(rows.map(toAttemptView), clampPage(page), total);
 }
 
 const paymentView = (p: typeof payments.$inferSelect, consultantName: string | null): PaymentView => ({
@@ -106,7 +106,7 @@ export async function dashboardFor(db: Db, userId: number, now: Date): Promise<D
     db.select().from(payments).where(eq(payments.userId, userId)).orderBy(desc(payments.createdAt), desc(payments.id)).limit(5),
   ]);
   return {
-    assessments: recent.map(toAttempt),
+    assessments: recent.map(toAttemptView),
     upcomingBookings: upcoming.slice(0, 3),
     recentPayments: recentPayments.map((p) => paymentView(p, null)),
     stats: { total_assessments: attempts, total_sessions: done, upcoming_sessions: upcoming.length, total_spent: Number(spent) },

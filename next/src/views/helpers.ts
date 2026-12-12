@@ -128,3 +128,9 @@ export const date = (pattern: string, value: PhpDate): string => value.format(pa
 
 /** PHP date('h:i A', strtotime($time)) for a time column */
 export const twelveHourOf = (time: string): string => new PhpDate(time).format("h:i A");
+
+/** `mb_substr($s, 0, 1)`: the first character (not the first UTF-16 unit). */
+export const firstChar = (value: string | null | undefined): string => [...(value ?? "")][0] ?? "";
+
+/** `Carbon::parse($time)->format('H:i')` for "HH:MM[:SS]" values. */
+export const clock = (time: string): string => new PhpDate(time).format("H:i");

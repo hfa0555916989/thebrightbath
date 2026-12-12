@@ -9,16 +9,16 @@ import { createPaymentForBooking } from "@/services/payments";
 import { encodeFlash, FLASH_COOKIE, safeOld, type Flash } from "@/views/flash";
 
 /** 303 so the browser follows with GET; a flash message rides in the one-time cookie. */
-function go(request: Request, to: string, flash?: Flash): NextResponse {
+export function go(request: Request, to: string, flash?: Flash): NextResponse {
   const response = NextResponse.redirect(new URL(to, request.url), 303);
   if (flash) response.cookies.set(FLASH_COOKIE, encodeFlash(flash), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 120 });
   return response;
 }
 
-const idOf = (raw: string): number => (/^[1-9]\d{0,9}$/.test(raw) ? Number(raw) : 0);
+export const idOf = (raw: string): number => (/^[1-9]\d{0,9}$/.test(raw) ? Number(raw) : 0);
 
 /** The `auth` middleware for a form post: a guest goes to login. */
-async function withClient(ctx: Ctx, request: Request, run: (userId: number) => Promise<NextResponse>): Promise<NextResponse> {
+export async function withClient(ctx: Ctx, request: Request, run: (userId: number) => Promise<NextResponse>): Promise<NextResponse> {
   if (!sameOrigin(request)) return forbidden();
   const user = await currentUser(ctx.db, request, nowOf(ctx));
   if (!user) return go(request, routePath("login"));
