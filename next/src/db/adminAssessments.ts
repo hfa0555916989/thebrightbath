@@ -56,6 +56,20 @@ export async function adminAssessmentOf(db: Db, id: number): Promise<AssessmentR
   return row ? toAssessment(row, 0, 0) : null;
 }
 
+export interface QuestionRow {
+  id: number;
+  code: string;
+  text_ar: string;
+  dimension_key: string;
+  order: number;
+}
+
+/** $assessment->questions()->orderBy('order')->get() */
+export async function adminQuestions(db: Db, assessmentId: number): Promise<QuestionRow[]> {
+  const rows = await db.select().from(assessmentQuestions).where(eq(assessmentQuestions.assessmentId, assessmentId)).orderBy(asc(assessmentQuestions.order), asc(assessmentQuestions.id));
+  return rows.map((q) => ({ id: q.id, code: q.code, text_ar: q.textAr, dimension_key: q.dimensionKey, order: q.order }));
+}
+
 // ── Book chapters ──────────────────────────────────────────────────────
 
 export interface ChapterRow {

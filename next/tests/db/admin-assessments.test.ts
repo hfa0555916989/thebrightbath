@@ -1,11 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db";
-import { adminAssessments, adminChapters, attemptStats, attemptsForExport, attemptsPage, counselorOptions } from "@/db/adminAssessments";
+import { adminAssessments, adminChapters, adminQuestions, attemptStats, attemptsForExport, attemptsPage, counselorOptions } from "@/db/adminAssessments";
 import { assessmentAttempts, assessmentQuestions, assessments, bookChapters } from "@/db/schema";
 import { createSession } from "@/db/sessions";
 import { SESSION_COOKIE } from "@/lib/auth/session-cookie";
-import { assessmentResourceHandler, attemptsExportHandler, chapterResourceHandler, questionDeleteHandler, questionsStoreHandler } from "@/lib/admin-assessments-http";
+import { assessmentResourceHandler, attemptsExportHandler, chapterResourceHandler, questionDeleteHandler } from "@/lib/admin-assessments-http";
 import { slugify } from "@/lib/slug";
 import type { PublicStore } from "@/lib/storage/public-store";
 import { createAssessment, nestedQuestions, saveQuestions, updateAssessment, deleteQuestion } from "@/services/adminAssessments";
@@ -297,8 +297,10 @@ describe("معالجات HTTP", () => {
   it("الأسئلة: حفظ وحذف عبر HTTP", async () => {
     const admin = await createUser(db, { role: "admin" });
     const [a] = await db.insert(assessments).values({ name: "A", slug: "a" }).returning();
-    const saved = await questionsStoreHandler(ctx(), await req(admin.id, { "questions[0][code]": "Q1", "questions[0][text_ar]": "س", "questions[0][dimension_key]": "R" }), String(a!.id));
-    expect(flashOf(saved).success).toBe("تم حفظ الأسئلة بنجاح");
+    expect(await saveQuestions(ctx(), a!.id, { "questions[1][code]": "Q2", "questions[1][text_ar]": "ب", "questions[1][dimension_key]": "I", "questions[0][code]": "Q1", "questions[0][text_ar]": "س", "questions[0][dimension_key]": "R" })).toEqual({ success: "تم حفظ الأسئلة بنجاح" });
+    expect((await adminQuestions(db, a!.id)).map((q) => q.code)).toEqual(["Q1", "Q2"]);
+    const [q2] = await db.select().from(assessmentQuestions).where(eq(assessmentQuestions.code, "Q2"));
+    await db.delete(assessmentQuestions).where(eq(assessmentQuestions.id, q2!.id));
     const [q] = await db.select().from(assessmentQuestions);
     expect((await questionDeleteHandler(ctx(), await req(admin.id, {}), String(a!.id), String(q!.id), "POST")).status).toBe(405);
     const gone = await questionDeleteHandler(ctx(), await req(admin.id, { _method: "DELETE" }), String(a!.id), String(q!.id), "POST");

@@ -6,7 +6,7 @@ import { backOf } from "@/lib/auth/http";
 import { go, idOf } from "@/lib/booking-http";
 import { routePath } from "@/lib/routes";
 import { deleteChapter, updateChapter } from "@/services/adminChapters";
-import { deleteQuestion, saveQuestions, updateAssessment } from "@/services/adminAssessments";
+import { deleteQuestion, updateAssessment } from "@/services/adminAssessments";
 import { attemptsCsv, exportFilename } from "@/services/adminAttempts";
 import { nowOf, type Ctx } from "@/services/context";
 import { fileOf } from "@/services/uploads";
@@ -23,14 +23,6 @@ export const assessmentResourceHandler = (ctx: Ctx, request: Request, id: string
     const assessmentId = idOf(id);
     const back = backOf(request, routePath("admin.assessments.edit", { assessment: assessmentId }));
     return guarded(request, back, async () => updateAssessment(ctx, assessmentId, stringsOf(data), await fileOf(data, "image")), routePath("admin.assessments.index"));
-  });
-
-/** POST {admin}/assessments/{id}/questions — saves, then goes back to the questions page */
-export const questionsStoreHandler = (ctx: Ctx, request: Request, id: string) =>
-  withAdmin(ctx, request, async () => {
-    const assessmentId = idOf(id);
-    const to = routePath("admin.assessments.questions", { assessment: assessmentId });
-    return guarded(request, backOf(request, to), async () => saveQuestions(ctx, assessmentId, stringsOf(await formData(request))), to);
   });
 
 /** DELETE {admin}/assessments/{id}/questions/{question} (forms send POST + _method=DELETE) */

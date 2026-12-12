@@ -8,7 +8,7 @@ import { currentUser, SESSION_COOKIE } from "@/lib/auth/session-cookie";
 import { routePath } from "@/lib/routes";
 import { adminUpdateStatus } from "@/services/bookings";
 import { createConsultant, saveConsultantSchedule } from "@/services/adminConsultants";
-import { createAssessment } from "@/services/adminAssessments";
+import { createAssessment, saveQuestions } from "@/services/adminAssessments";
 import { createChapter } from "@/services/adminChapters";
 import { deleteAttempt, updateAttempt } from "@/services/adminAttempts";
 import { fileOf } from "@/services/uploads";
@@ -109,6 +109,17 @@ export async function deleteAttemptAction(id: number, data: FormData): Promise<v
   const { ctx } = await adminFromSession();
   try {
     await finish({ redirect: routePath("admin.attempts.index"), flash: await deleteAttempt(ctx, id) });
+  } catch (error) {
+    if (error instanceof UserFacingError && error.status === 404) notFound();
+    throw error;
+  }
+}
+
+/** POST {admin}/assessments/{id}/questions (bound to the id by the questions page, which owns that URL) */
+export async function saveQuestionsAction(assessmentId: number, data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  try {
+    await finish({ redirect: routePath("admin.assessments.questions", { assessment: assessmentId }), flash: await saveQuestions(ctx, assessmentId, formValues(data)) });
   } catch (error) {
     if (error instanceof UserFacingError && error.status === 404) notFound();
     throw error;

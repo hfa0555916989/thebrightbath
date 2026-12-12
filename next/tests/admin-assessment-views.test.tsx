@@ -6,6 +6,7 @@ import { buildView } from "@/views/context";
 import { PhpDate } from "@/views/helpers";
 import { AdminAssessmentCreate } from "@/views/admin/AssessmentCreate";
 import { AdminAssessmentEdit } from "@/views/admin/AssessmentEdit";
+import { AdminAssessmentQuestions } from "@/views/admin/AssessmentQuestions";
 import { AdminAssessmentsIndex } from "@/views/admin/AssessmentsIndex";
 import { AdminAttemptShow } from "@/views/admin/AttemptShow";
 import { AdminAttemptsIndex } from "@/views/admin/AttemptsIndex";
@@ -55,6 +56,27 @@ describe("الاختبارات", () => {
     const err = renderToStaticMarkup(<AdminAssessmentEdit view={view({ errors: { slug: "الرابط مستخدم مسبقاً" }, old: { name: "جديد" } })} assessment={assessment} />);
     expect(err).toContain("الرابط مستخدم مسبقاً");
     expect(err).toContain('value="جديد"');
+  });
+});
+
+describe("صفحة الأسئلة", () => {
+  const questions = [{ id: 1, code: "R1", text_ar: "أحب <العمل> اليدوي", dimension_key: "R", order: 0 }, { id: 2, code: "I1", text_ar: "أحب البحث", dimension_key: "I", order: 1 }];
+  it("حقول مرقمة، حذف بنموذج مستقل، وإضافة صفوف جديدة بعد الموجودة", () => {
+    const html = renderToStaticMarkup(<AdminAssessmentQuestions view={view()} assessment={assessment} questions={questions} saveAction={noop} />);
+    clean(html);
+    expect(html).toContain("أحب &lt;العمل&gt; اليدوي");
+    expect(html).toContain('name="questions[0][code]"');
+    expect(html).toContain('name="questions[1][dimension_key]"');
+    expect(html).toContain("(2 + n)");
+    expect(html).toContain('form="delete-question-2"');
+    expect(html).toContain('action="/control-panel/assessments/4/questions/2"');
+    expect(html).toMatch(/<input[^>]*name="_method"[^>]*value="DELETE"|<input[^>]*value="DELETE"[^>]*name="_method"/);
+    expect(html).toContain("/control-panel/assessments/4/edit");
+  });
+  it("بلا أسئلة وبخطأ", () => {
+    const html = renderToStaticMarkup(<AdminAssessmentQuestions view={view({ error: "الأسئلة مطلوبة" })} assessment={assessment} questions={[]} saveAction={noop} />);
+    expect(html).toContain("الأسئلة مطلوبة");
+    expect(html).toContain("(0 + n)");
   });
 });
 
@@ -144,6 +166,6 @@ describe("فصول الكتاب", () => {
 
 describe("حماية المسارات", () => {
   it("كلها تتطلب دخولًا", () => {
-    for (const p of ["/control-panel/assessments", "/control-panel/assessments/3/edit", "/control-panel/attempts", "/control-panel/attempts/export", "/control-panel/attempts/5", "/control-panel/book-chapters", "/control-panel/book-chapters/create"]) expect(requiresAuth(p, "control-panel"), p).toBe(true);
+    for (const p of ["/control-panel/assessments", "/control-panel/assessments/3/edit", "/control-panel/assessments/3/questions", "/control-panel/attempts", "/control-panel/attempts/export", "/control-panel/attempts/5", "/control-panel/book-chapters", "/control-panel/book-chapters/create"]) expect(requiresAuth(p, "control-panel"), p).toBe(true);
   });
 });
