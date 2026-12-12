@@ -11,6 +11,7 @@ import { createConsultant, saveConsultantSchedule } from "@/services/adminConsul
 import { createAssessment, saveQuestions } from "@/services/adminAssessments";
 import { createChapter } from "@/services/adminChapters";
 import { createContent } from "@/services/adminContent";
+import { createModel } from "@/services/adminModels";
 import { LOGO_FIELDS, uploadLogos } from "@/services/adminSiteSettings";
 import { deleteAttempt, updateAttempt } from "@/services/adminAttempts";
 import { fileOf } from "@/services/uploads";
@@ -140,4 +141,11 @@ export async function uploadLogoAction(data: FormData): Promise<void> {
   const { ctx } = await adminFromSession();
   const files = Object.fromEntries(await Promise.all(Object.keys(LOGO_FIELDS).map(async (key) => [key, await fileOf(data, key)] as const)));
   await finish({ redirect: routePath("admin.logo.index"), flash: await uploadLogos(ctx, files) });
+}
+
+/** POST {admin}/analysis-models (the index page owns that URL) */
+export async function createModelAction(data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  const flash = await createModel(ctx, formValues(data), await fileOf(data, "excel_file"));
+  await finish({ redirect: flash.errors ? routePath("admin.analysis-models.create") : routePath("admin.analysis-models.index"), flash });
 }

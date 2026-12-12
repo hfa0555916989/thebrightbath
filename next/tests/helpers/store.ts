@@ -8,4 +8,7 @@ export class MemoryStore implements PrivateStore {
   async get(path: string) {
     return this.files.get(path) ?? null;
   }
+  async delete(path: string) {
+    this.files.delete(path);
+  }
 }

@@ -13,6 +13,10 @@ export const blobPrivateStore: PrivateStore = {
     if (!result || result.statusCode !== 200) return null;
     return { bytes: new Uint8Array(await new Response(result.stream).arrayBuffer()), contentType: result.blob.contentType };
   },
+
+  async delete(path) {
+    await del(path);
+  },
 };
 
 /** Vercel Blob store created with *public* access, keys are the `uploads/<folder>/<file>` paths stored in the database. */
