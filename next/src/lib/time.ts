@@ -37,3 +37,8 @@ export function zonedDateTime(date: string, time: string, timeZone: string = APP
 export const addMinutes = (date: Date, minutes: number): Date => new Date(date.getTime() + minutes * MINUTE);
 
 export const minutesBetween = (from: Date, to: Date): number => (to.getTime() - from.getTime()) / MINUTE;
+
+/** "YYYY-MM-DD" of an instant as seen in `timeZone` (Carbon: toDateString()). */
+export function dateInZone(instant: Date, timeZone: string = APP_TIMEZONE): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(instant);
+}

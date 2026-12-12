@@ -151,10 +151,28 @@
 
 الاختبار المقارن اكتشف خطأ في أول نسخة (تهريب `;` في ICS) وأُصلح. التقريب كـ PHP `round()`. حدّ تذكير الساعة بالكسور كما في Carbon 3.
 
+### المرحلة 2 ✅ — قاعدة البيانات (171 اختبار إجمالًا)
+- **المخطط:** `next/src/db/schema.ts` يمثل حالة الـ 35 migration النهائية (18 جدولًا)، والـ SQL المولَّد في `next/drizzle/`. التشغيل على الإنتاج: `npm run db:migrate` (يحتاج `DATABASE_URL`).
+- **الاتصال:** Neon عبر WebSocket (`neon-serverless`) لأن الـ HTTP لا يدعم transactions ولا `FOR UPDATE` اللذين يعتمد عليهما الدفع. الاختبارات على **Postgres حقيقي** (PGlite) بنفس ملفات الـ migration.
+- **طبقة الوصول:**
+  - `db/payments.ts`: `processGatewayCallback` (يقفل صف المعاملة، فإشعار البنك وتحويل المتصفح معًا يؤكدان مرة واحدة)، `confirmBookingPayment` (المكان الوحيد للتأكيد)، المطابقة، والاسترداد بقفل.
+  - `db/bookings.ts`: توفر المستشار و`claimReminder`.
+  - `db/reminders.ts`: `sendDueReminders`.
+  - `db/paymentSettings.ts`: أسرار مشفرة بـ AES-256-GCM (`APP_ENCRYPTION_KEY`) بدل `APP_KEY`.
+- **الاختبارات المنقولة:** سيناريوهات `NeoleapPaymentTest` و`NeoleapRefundAndInquiryTest` (منطق القاعدة) و`SessionReminderTest` و`NeoleapSettingsTest` (التشفير). جُرّبت بتخريب متعمد للكود فالتقطتها الاختبارات.
+- **ما لم يُنقل بعد (المراحل اللاحقة):** استدعاءات HTTP للبنك، الإيميلات، المسارات.
+
+**اختلافات مقصودة عن Laravel:**
+- `payment_transactions.booking_id` بدل `payable_type/payable_id` (لم يُدفع إلا للحجوزات).
+- حُذفت أعمدة Paymob من `payment_settings` وصار `gateway` فريدًا.
+- جداول `cache` و`jobs` و`sessions` و`failed_jobs` و`password_reset_tokens` لم تُنقل (تحل محلها خدمات Vercel أو المرحلة 3).
+- فهرس فريد على `lower(email)` (MySQL كان غير حساس لحالة الأحرف افتراضيًا).
+- التواريخ `timestamptz` وتُخزن UTC.
+- `drizzle-orm`/`drizzle-kit` على `1.0.0-rc.6` (الإصدار المستقر 0.45 لا يتوافق مع kit الخالي من الثغرات؛ `npm audit` صفر). **راجع الإصدار قبل الإنتاج.**
+
 ### المراحل المتبقية (بالترتيب)
 | # | المرحلة | ملاحظات |
 |---|---|---|
-| 2 | قاعدة البيانات: مخطط Drizzle لـ 35 migration، وطبقة وصول، واختبارات على Postgres حقيقي (PGlite أو حاوية) | `users` `consultants` `bookings` `payments` `payment_transactions` `payment_settings` أولًا |
 | 3 | المصادقة: جلسات، أدوار (admin/counselor/client)، رمز بالبريد، Google وApple، Turnstile | اختبارات `LoginCodeTest` و`SocialLoginTest` و`TurnstileTest` |
 | 4 | الحجز والدفع الفعلي: تدفق الحجز والموافقة، طلب صفحة الدفع، مسارا `response`/`error` (تأكيد الإشعار للبنك فقط بعد القبول)، الاسترداد، `payments:reconcile` | اختبارات Neoleap الثلاثة + `BookingFlowTest` |
 | 5 | Daily.co والجلسات وتنبيه الدخول وملفات الجلسة (Vercel Blob خاص) | `DailySessionTest` و`SessionJoinAlertTest` |
@@ -169,6 +187,10 @@
 - **`X-FORWARDED-FOR` عند الدفع:** على Vercel يُقرأ من ترويسة `x-forwarded-for` الواردة، وتوضع في طلب الدفع كما هو الآن.
 - **الـ Cron:** الخطة المجانية مرة يوميًا فقط.
 - الاختبارات الحالية (Laravel) تبقى المرجع حتى تُنقل سلوكياتها كلها.
+
+## مشاكل معروفة (اكتُشفت أثناء النقل — في Laravel)
+- `Consultant::commission_rate` مذكور في `$fillable` ويُقرأ في `BookingPaymentService`، **لكن لا migration تنشئ العمود**، فالعمولة تقع دائمًا على الافتراضي 20%. وصفحة إعدادات العمولة في الإدارة (`FinanceController::updateSettings`) لا تحفظ شيئًا. النسخة الجديدة فيها العمود فعلًا.
+- `Consultant::isAvailableAt` يعدّ جلسة تبدأ لحظة انتهاء أخرى تعارضًا (حدود شاملة). نُقل كما هو؛ قرّر إن كان مقصودًا.
 
 ## مشاكل معروفة (خارج نطاق ما تم)
 - **حفظ الملف الشخصي للمستشار يفشل** (`ConsultantController::updateProfile`): يحفظ `name` و`phone` في جدول `consultants`، وهو لا يحوي هذين العمودين (الاسم في `users`). اكتُشف في المهمة 10؛ بريد الإشعارات له نموذج مستقل فلا يتأثر.
