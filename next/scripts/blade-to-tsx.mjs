@@ -62,6 +62,11 @@ export function php(expr) {
   // constants of the login-code service
   e = e.replace(/\\App\\Services\\Auth\\LoginCodeService::(\w+)/g, (_m, c) => ({ LENGTH: "6", TTL_MINUTES: "10", MAX_ATTEMPTS: "5" })[c] ?? `0 /* TODO(blade): ${c} */`);
 
+  e = e.replace(/\\Carbon\\Carbon::parse\(/g, "carbon(").replace(/\\Carbon\\Carbon::now\(\)/g, "carbon()").replace(/\bnow\(\)/g, "carbon()");
+  e = e.replace(/\\App\\Services\\BookingFlowService::paymentsRequired\(\)/g, "paymentsRequired");
+
+  e = e.replace(/\?->/g, "->");
+
   // route('name', args)
   e = rewriteCalls(e, "route", (args) => {
     const name = args[0];
@@ -169,6 +174,7 @@ export function convert(source) {
 
   // layout bookkeeping the page wrapper handles
   s = s.replace(/@extends\([^)]*\)\s*/g, "");
+  s = s.replace(/@section\('title',\s*([^\n]*\$[^\n]*)\)\s*\n/g, (_m, expr) => { header.push(`const title = ${php(expr)};`); return ""; });
   s = s.replace(/@section\('([\w-]+)',\s*'([^']*)'\)\s*/g, (_m, k, v) => { header.push(`// @section(${k}) = ${v}`); return ""; });
   s = s.replace(/@section\('hide_newsletter'\)[\s\S]*?@endsection/g, () => { header.push("// @section(hide_newsletter)"); return ""; });
   s = s.replace(/@section\('content'\)/g, "").replace(/@endsection\s*$/m, "");
@@ -274,7 +280,7 @@ export function convert(source) {
       if (v.includes("\uE000")) { parts.push(`${name}={\`${subst(v, true).replace(/`/g, "\\`")}\`}`); continue; }
       parts.push(`${name}="${v.replace(/"/g, "&quot;")}"`);
     }
-    if (Object.keys(spread).length) parts.push(`{...{${Object.entries(spread).map(([k, val]) => `${JSON.stringify(k)}: \`${val}\``).join(", ")}}}`);
+    if (Object.keys(spread).length) parts.push(`{...{${Object.entries(spread).map(([k, val]) => `${JSON.stringify(k.startsWith("@") ? "x-on:" + k.slice(1) : k)}: \`${val}\``).join(", ")}}}`);
     const isVoid = VOID.includes(tag.toLowerCase());
     return `<${tag}${parts.length ? " " + parts.join(" ") : ""}${selfClose || isVoid ? " />" : ">"}`;
   });
@@ -329,9 +335,10 @@ export function convert(source) {
       case "endforeach": stack.pop(); body += `</Fragment>))}`; break;
       case "for": {
         stack.push("for");
-        const m2 = d.arg.match(/^\s*\$(\w+)\s*=\s*(\d+);\s*\$\w+\s*<=\s*(\d+);\s*\$\w+\+\+\s*$/);
+        const m2 = d.arg.match(/^\s*\$(\w+)\s*=\s*(\d+);\s*\$\w+\s*(<=|<)\s*(\d+);\s*\$\w+\+\+\s*$/);
         if (!m2) { body += todo(`@for(${d.arg})`); break; }
-        const [, v, from, to] = m2;
+        const [, v, from, op, limit] = m2;
+        const to = op === "<" ? String(Number(limit) - 1) : limit;
         body += `{Array.from({ length: ${to} - ${from} + 1 }, (_, i) => i + ${from}).map((${v}) => (<Fragment key={${v}}>`;
         break;
       }

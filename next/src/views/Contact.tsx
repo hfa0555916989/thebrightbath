@@ -192,7 +192,7 @@ export function Contact({ view, email = "" }: { view: View; email?: string }) {
                               </div>
   
                               <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                                  <button type="button" className="inline-flex items-center justify-center gap-3 bg-gradient-to-r from-green-500 to-green-600 text-white px-8 py-4 rounded-xl font-bold hover:from-green-600 hover:to-green-700 transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5" {...{"@click": `sendToWhatsApp()`}}>
+                                  <button type="button" className="inline-flex items-center justify-center gap-3 bg-gradient-to-r from-green-500 to-green-600 text-white px-8 py-4 rounded-xl font-bold hover:from-green-600 hover:to-green-700 transition shadow-lg hover:shadow-xl transform hover:-translate-y-0.5" {...{"x-on:click": `sendToWhatsApp()`}}>
                                       <i className="fab fa-whatsapp text-2xl"></i>
                                       <span>إرسال عبر الواتساب</span>
                                   </button>

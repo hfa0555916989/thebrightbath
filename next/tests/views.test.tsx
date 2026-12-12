@@ -1,5 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildView, sameSiteReferer, type View } from "@/views/context";
 import { decodeFlash, encodeFlash, safeOld } from "@/views/flash";
 import { cssObject, escapeHtml, highlightWord, numberFormat, siteImageOf, storageAsset, strLimit } from "@/views/helpers";
@@ -15,6 +15,17 @@ import { Terms } from "@/views/pages/Terms";
 import { Values } from "@/views/pages/Values";
 import { VisionMission } from "@/views/pages/VisionMission";
 import { routeManifest } from "@/lib/route-manifest";
+import { consultantView, toBookingView, type BookingView } from "@/db/consultations";
+import { Confirmation } from "@/views/consultations/Confirmation";
+import { ConsultationsIndex } from "@/views/consultations/Index";
+import { MyBookings } from "@/views/consultations/MyBookings";
+import { BookingPayment } from "@/views/consultations/Payment";
+import { ConsultantShow } from "@/views/consultations/Show";
+import { WaitingApproval } from "@/views/consultations/WaitingApproval";
+import { PaymentFailed } from "@/views/payment/Failed";
+import { PaymentPending } from "@/views/payment/Pending";
+import { PaymentSuccess } from "@/views/payment/Success";
+import { PhpDate } from "@/views/helpers";
 
 const view = (settings: Record<string, string> = {}, user: View["user"] = null, flash = {}): View => buildView(settings, user, flash, "/back");
 
@@ -182,5 +193,59 @@ describe("page templates", () => {
   it("contact prefills the email without breaking out of the script", () => {
     const markup = html(<Contact view={v} email={"a'</script><script>x"} />);
     expect(markup).not.toContain("</script><script>x");
+  });
+});
+
+describe("booking & payment pages", () => {
+  const consultant = consultantView({ id: 3, specializationAr: "التوجيه", bioAr: "<b>نبذة</b>", photo: null, pricePer30Min: "100.00", pricePer60Min: "180.00", experienceYears: 5, totalSessions: 9, reviewsCount: 2, rating: "4.5", isFeatured: true } as never, "سارة <i>");
+  const booking = (over: Partial<BookingView> = {}): BookingView => ({
+    ...toBookingView({ id: 9, bookingNumber: "BK-1", bookingDate: "2026-10-10", startTime: "10:00:00", endTime: "10:30:00", durationMinutes: 30, price: "100.00", status: "approved", paymentStatus: "pending", clientNotes: null, userId: 1, consultantId: 3 } as never, consultant, new Date("2026-10-01T00:00:00Z")),
+    ...over,
+  });
+  const v = view({}, { id: 1, name: "عميل", email: "c@x.test", role: "client" });
+  const pages: [string, React.ReactElement][] = [
+    ["index", <ConsultationsIndex view={v} consultants={{ items: [consultant], page: 1, lastPage: 2, total: 13 }} />],
+    ["show", <ConsultantShow view={v} consultant={consultant} availableSlots={[{ date: "2026-10-10", day_name: "السبت", formatted_date: "10/10/2026", slots: [{ start: "10:00", end: "10:30", formatted: "10:00 AM" }] }]} />],
+    ["waiting", <WaitingApproval view={v} booking={booking({ status: "pending_approval" })} paymentsRequired />],
+    ["payment", <BookingPayment view={v} booking={booking()} gatewayConfigured />],
+    ["confirmation", <Confirmation view={v} booking={booking({ status: "confirmed", payment_status: "paid" })} />],
+    ["mine", <MyBookings view={v} upcomingBookings={[booking()]} pastBookings={[]} />],
+    ["success", <PaymentSuccess view={v} transaction={{ transaction_id: "T1", amount: "100.00", currency: "SAR", paid_at: new PhpDate(new Date("2026-10-01T10:00:00Z")) }} />],
+    ["failed", <PaymentFailed view={v} error="رُفضت البطاقة" />],
+    ["pending", <PaymentPending view={v} />],
+  ];
+
+  it.each(pages.map(([name, node]) => [name, node] as const))("%s: no leftover PHP and only real URLs", (_name, node) => {
+    // React drops (and warns about) attribute names it cannot render, such as Alpine's "@click".
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    const markup = html(node);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+    expect(markup).not.toMatch(/@(if|foreach|section|csrf)|\{\{|\}\}|undefined|\[object/i);
+    for (const link of internalLinks(markup)) expect(knownUrl(link), link).toBe(true);
+  });
+
+  it("keeps Alpine event handlers (x-on:) that '@' attributes would lose", () => {
+    expect(html(pages[5]![1])).toContain("x-on:submit=");
+    expect(html(pages[1]![1])).toContain("x-on:change=");
+    expect(html(<Contact view={v} />)).toContain("x-on:click=");
+  });
+
+  it("escapes the consultant's name and points forms at the real URLs", () => {
+    const show = html(pages[1]![1]);
+    expect(show).toContain("سارة &lt;i&gt;");
+    expect(show).toContain('action="/consultations/3/book"');
+    const mine = html(pages[5]![1]);
+    expect(mine).toContain('action="/booking/9/cancel"');
+  });
+
+  it("shows the transaction on success and the bank's reason on failure", () => {
+    expect(html(pages[6]![1])).toContain("T1");
+    expect(html(pages[7]![1])).toContain("رُفضت البطاقة");
+    expect(html(<PaymentFailed view={v} />)).not.toContain("رُفضت");
+  });
+
+  it("the payment page posts to /pay only for an approved, unpaid booking", () => {
+    expect(html(pages[3]![1])).toContain('action="/booking/9/pay"');
   });
 });

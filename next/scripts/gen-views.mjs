@@ -37,7 +37,7 @@ for (const spec of process.argv.slice(2)) {
   const file = `// Generated from resources/views/${view} by scripts/gen-views.mjs, then edited by hand.
 import { Fragment } from "react";
 import type { View } from "@/views/context";
-import { escapeHtml } from "@/views/helpers";
+import { carbon, date, escapeHtml, strtotime } from "@/views/helpers";
 
 export function ${name}({ view }: { view: View }) {
   const { route, setting, site_image, storageAsset, numberFormat, cssObject, user, flash, old, errors } = view;

@@ -52,3 +52,79 @@ export function strLimit(value: string | null | undefined, limit = 100, end = ".
   const text = value ?? "";
   return text.length <= limit ? text : text.slice(0, limit).trimEnd() + end;
 }
+
+const EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"] as const;
+const EN_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"] as const;
+const pad = (n: number): string => String(n).padStart(2, "0");
+
+/**
+ * A wall-clock date/time with PHP/Carbon's `format()` — what the templates call on
+ * `$booking->booking_date`, `Carbon::parse(...)`, `now()`. Instants are shown in `timeZone`.
+ */
+export class PhpDate {
+  /** the wall-clock fields, stored as if they were UTC */
+  private readonly wall: Date;
+
+  constructor(input: string | Date | undefined = undefined, timeZone = process.env.APP_TIMEZONE ?? "Asia/Riyadh") {
+    if (input instanceof Date || input === undefined) {
+      const instant = input ?? new Date();
+      const parts = new Intl.DateTimeFormat("en-GB", { timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(instant);
+      const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+      this.wall = new Date(Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second")));
+    } else if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(input)) {
+      const [h = 0, m = 0, s = 0] = input.split(":").map(Number);
+      this.wall = new Date(Date.UTC(1970, 0, 1, h, m, s));
+    } else {
+      const [date = "", time = "00:00:00"] = input.trim().split(/[ T]/);
+      const [y = 1970, mo = 1, d = 1] = date.split("-").map(Number);
+      const [h = 0, mi = 0, s = 0] = time.split(":").map((x) => parseInt(x, 10));
+      this.wall = new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+    }
+  }
+
+  format(pattern: string): string {
+    const w = this.wall;
+    const h24 = w.getUTCHours();
+    const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+    const map: Record<string, string> = {
+      d: pad(w.getUTCDate()),
+      j: String(w.getUTCDate()),
+      m: pad(w.getUTCMonth() + 1),
+      n: String(w.getUTCMonth() + 1),
+      Y: String(w.getUTCFullYear()),
+      y: String(w.getUTCFullYear()).slice(-2),
+      M: EN_MONTHS[w.getUTCMonth()]!.slice(0, 3),
+      F: EN_MONTHS[w.getUTCMonth()]!,
+      D: EN_DAYS[w.getUTCDay()]!.slice(0, 3),
+      l: EN_DAYS[w.getUTCDay()]!,
+      H: pad(h24),
+      G: String(h24),
+      h: pad(h12),
+      g: String(h12),
+      i: pad(w.getUTCMinutes()),
+      s: pad(w.getUTCSeconds()),
+      A: h24 < 12 ? "AM" : "PM",
+      a: h24 < 12 ? "am" : "pm",
+    };
+    let out = "";
+    for (let i = 0; i < pattern.length; i++) {
+      const c = pattern[i]!;
+      if (c === "\\") out += pattern[++i] ?? "";
+      else out += map[c] ?? c;
+    }
+    return out;
+  }
+
+  toString(): string {
+    return this.format("Y-m-d H:i:s");
+  }
+}
+
+/** Carbon::parse($x) and now() */
+export const carbon = (input?: string | Date | null): PhpDate => new PhpDate(input ?? undefined);
+/** strtotime() + date(): the templates only use them to reformat a time column */
+export const strtotime = (input: string): PhpDate => new PhpDate(input);
+export const date = (pattern: string, value: PhpDate): string => value.format(pattern);
+
+/** PHP date('h:i A', strtotime($time)) for a time column */
+export const twelveHourOf = (time: string): string => new PhpDate(time).format("h:i A");
