@@ -21,7 +21,7 @@ export function sameSiteReferer(referer: string | null | undefined, appUrl = pro
   }
 }
 
-export type ViewUser = (Pick<UserRow, "id" | "name" | "email"> & { role: string }) | null;
+export type ViewUser = (Pick<UserRow, "id" | "name" | "email"> & { role: string; has_book_access?: boolean }) | null;
 
 /**
  * Everything a page template needs, with the names the Blade views used (route, setting,
@@ -78,7 +78,7 @@ export const getView = cache(async (): Promise<View> => {
   for (const row of rows) if (row.value !== null) settings[row.key] = row.value;
 
   const row = await getSessionUser(db, jar.get(SESSION_COOKIE)?.value).catch(() => null);
-  const user: ViewUser = row ? { id: row.id, name: row.name, email: row.email, role: row.role } : null;
+  const user: ViewUser = row ? { id: row.id, name: row.name, email: row.email, role: row.role, has_book_access: row.hasBookAccess } : null;
 
   return buildView(settings, user, decodeFlash(hdrs.get(FLASH_HEADER)), sameSiteReferer(hdrs.get("referer")));
 });
