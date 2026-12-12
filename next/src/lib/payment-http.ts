@@ -3,7 +3,7 @@ import { paymentTransactions, bookings } from "@/db/schema";
 import { currentUser } from "@/lib/auth/session-cookie";
 import { appUrl, route, routePath } from "@/lib/routes";
 import { handleGatewayCallback } from "@/services/payments";
-import type { Ctx } from "@/services/context";
+import { nowOf, type Ctx } from "@/services/context";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 
@@ -44,7 +44,7 @@ const STATUS_LABELS: Record<string, string> = { success: "ناجحة", pending: 
 
 /** PaymentController::getStatus — only for the signed-in owner of the booking. */
 export async function paymentStatus(ctx: Ctx, request: Request, transactionId: string): Promise<Response> {
-  const user = await currentUser(ctx.db, request);
+  const user = await currentUser(ctx.db, request, nowOf(ctx));
   if (!user) return json({ message: "Unauthenticated." }, 401);
 
   const [row] = await ctx.db

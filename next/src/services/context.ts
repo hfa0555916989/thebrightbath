@@ -2,7 +2,9 @@ import { eq } from "drizzle-orm";
 import type { Db } from "@/db";
 import { bookings, consultants, users } from "@/db/schema";
 import type { FetchLike } from "@/lib/neoleap/gateway";
+import type { DailyConfig } from "@/lib/daily/client";
 import type { Notifier } from "@/lib/notify";
+import type { PrivateStore } from "@/lib/storage/private-store";
 
 /** Everything a service needs; tests inject fakes, routes inject the real ones. */
 export interface Ctx {
@@ -11,6 +13,10 @@ export interface Ctx {
   /** APP_ENCRYPTION_KEY, decoded */
   key: Buffer;
   fetch?: FetchLike;
+  /** Daily.co key and URL (DAILY_API_KEY / DAILY_API_URL) */
+  daily?: DailyConfig;
+  /** Private files (session files): Vercel Blob in production */
+  store?: PrivateStore;
   now?: () => Date;
   log?: Pick<Console, "error" | "info">;
 }

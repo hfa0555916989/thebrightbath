@@ -211,6 +211,25 @@
 - **سلوك موروث لم يُغيَّر:** يمكن حجز وقت مضى اليوم نفسه (التحقق على التاريخ فقط) كما في Laravel.
 - **متغيرات `.env` جديدة:** `SUPERVISOR_EMAIL` (اختياري، يقابل Laravel) في `next/.env.example`؛ `CRON_SECRET` موجود (يجب ضبطه على Vercel وإلا رُفض الـ cron). **أمر:** لا migrations جديدة.
 
+### المرحلة 5 ✅ — جلسات Daily.co وملفات الجلسة (379 اختبارًا إجمالًا)
+الخدمات والمسارات (JSON/ملفات/إنهاء) جاهزة ومختبرة. **صفحة الجلسة نفسها `GET /video-call/{booking}/join` (العرض)** تُبنى في المرحلة 8 مع الواجهات؛ الخدمة `joinSession` تعيد كل ما تحتاجه (الحالة والرابط والتوكن والملفات) أو تحويلًا للدفع.
+
+| الوحدة | يقابل في Laravel |
+|---|---|
+| `lib/daily/client.ts` | `DailyService`: غرفة خاصة لكل حجز (nbf/exp = نافذة الدخول، `eject_at_room_exp`، 4 مشاركين)، توكن لكل طرف (المستشار owner)، حذف الغرفة بأفضل جهد |
+| `services/sessions.ts` | `VideoCallController`: `joinSession` (waiting / live / ended / unavailable)، `announceJoin` (تنبيه الطرف الآخر مرة واحدة بتحديث مشروط)، `endSession`، القائمة والرفع والتنزيل |
+| `lib/session-files.ts` | قواعد `mimes` (pdf, doc(x), xls(x), ppt(x), txt, jpg, jpeg, png) وحد 10MB |
+| `lib/storage/{private-store,blob-store}.ts` | قرص `private`: Vercel Blob بوصول **خاص**؛ التنزيل يمر عبر التطبيق بعد التحقق من طرفي الجلسة |
+| `lib/session-http.ts` + `app/video-call/**/route.ts` | `files` و`upload` و`download-file` و`end` بنفس الروابط |
+
+- **الغرفة تُنشأ مرة واحدة** حتى لو دخل الطرفان معًا (قفل صف الحجز والغرفة؛ مجرَّب بدخول متزامن). الغريب لا يصل لشيء ولا يُستدعى Daily له.
+- **تحسين عن Laravel:** نوع الملف يُفحص بمحتواه (الترويسة magic bytes) لا باسمه فقط: `fake.pdf` فيه PHP يُرفض (Laravel `mimes` يفعل ذلك أيضًا عبر تخمين MIME). التنزيل بترويسة `attachment` و`nosniff`.
+- **تنبيه:** مجلد المسار الديناميكي الموحد `[id]` لأن Next لا يقبل اسمين مختلفين (`[booking]`/`[videoCall]`) في نفس الموضع؛ الروابط الفعلية كما هي.
+- **حزمة جديدة:** `@vercel/blob` (2.9). `npm audit` أظهر 4 ثغرات عالية عبر `zod` المتفرعة منها، فأُضيف `overrides: { zod: "^4.6.6" }` في `next/package.json` والنتيجة **صفر ثغرات**. أعد الفحص عند تحديث الحزمة.
+- **متغيرات `.env` جديدة:** `DAILY_API_URL` (افتراضي مذكور) و`BLOB_READ_WRITE_TOKEN` (متجر Blob بوصول private، ينشئه المستخدم من لوحة Vercel). `DAILY_API_KEY` موجود سابقًا. لا migrations جديدة.
+- **غير مختبر فعليًا:** `blobPrivateStore` (يحتاج متجرًا حقيقيًا) واستدعاءات Daily الحقيقية؛ المختبَر بنسخ مزيفة تسجل الطلبات بحقولها الدقيقة. جرّبهما يدويًا عند النشر.
+- **اختبارات منقولة:** `DailySessionTest` و`SessionJoinAlertTest` (ما عدا اختبارات العرض). جُرّب تخريب (إزالة حجز التنبيه، إزالة فحص المحتوى، إزالة فحص الطرفين) فالتقطته الاختبارات.
+
 ### قاعدة الروابط: لا يتغير أي رابط (قرار 2026-12-12)
 **كل روابط الموقع القديم تبقى كما هي حرفيًا** (156 رابطًا: 155 من `routes/*.php` + `/up`)، بأسمائها وطرقها، ومنها روابط الدفع (`/payment/neoleap/response`) والدخول (`/auth/access`) والإيميلات المرسلة سابقًا.
 - **المصدر الواحد:** `next/src/lib/route-manifest.ts` مولَّد آليًا من ملفات Laravel بـ `node scripts/generate-routes.mjs` (مستخرج يقرأ المجموعات والـ prefix وresource وmatch، ويرمي خطأ على أي بناء لا يفهمه بدل تجاهله).
@@ -224,7 +243,6 @@
 ### المراحل المتبقية (بالترتيب)
 | # | المرحلة | ملاحظات |
 |---|---|---|
-| 5 | Daily.co والجلسات وتنبيه الدخول وملفات الجلسة (Vercel Blob خاص) | `DailySessionTest` و`SessionJoinAlertTest` |
 | 6 | البريد: Resend مع طابور (Vercel Queues أو Inngest) والقوالب | `MailTest` |
 | 7 | Cron على Vercel (`payments:reconcile` كل 10 دقائق، التذكيرات كل 5) + `CRON_SECRET` | يتطلب خطة Pro |
 | 8 | لوحات الإدارة والمستشار والعميل والموقع العام (99 View) وSEO | `AdminBookingPageTest` `SeoTest` وغيرهما |

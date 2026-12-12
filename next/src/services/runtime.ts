@@ -1,5 +1,7 @@
 import { getDb } from "@/db";
 import { encryptionKeyFromEnv } from "@/lib/crypto/secret";
+import { dailyConfigFromEnv } from "@/lib/daily/client";
+import { blobPrivateStore } from "@/lib/storage/blob-store";
 import type { Notifier } from "@/lib/notify";
 import type { Ctx } from "./context";
 
@@ -10,4 +12,4 @@ const logNotifier: Notifier = {
   },
 };
 
-export const runtimeContext = (): Ctx => ({ db: getDb(), notifier: logNotifier, key: encryptionKeyFromEnv() });
+export const runtimeContext = (): Ctx => ({ db: getDb(), notifier: logNotifier, key: encryptionKeyFromEnv(), daily: dailyConfigFromEnv(), store: blobPrivateStore });

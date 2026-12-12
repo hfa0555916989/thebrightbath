@@ -13,6 +13,7 @@ export type Notification =
   | { type: "booking_confirmation"; bookingId: number; to: string; audience: "client" | "consultant"; withPayment: boolean }
   | { type: "invoice"; bookingId: number; to: string }
   | { type: "consultant_earnings"; bookingId: number; to: string }
+  | { type: "participant_joined"; bookingId: number; to: string; audience: "client" | "consultant" }
   | { type: "booking_status_notice"; bookingId: number; to: string; audience: "client" | "consultant"; event: CancelEvent };
 
 export interface Notifier {
