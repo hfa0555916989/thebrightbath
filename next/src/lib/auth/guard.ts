@@ -11,7 +11,7 @@ export async function requireUser(): Promise<View & { user: NonNullable<View["us
 }
 
 /** A resource that is not the visitor's looks missing (the old site answered 403; 404 reveals less). */
-export function ownedOrNotFound<T extends { user_id: number }>(resource: T | null, userId: number): T {
+export function ownedOrNotFound<T extends { user_id: number | null }>(resource: T | null, userId: number): T {
   if (!resource || resource.user_id !== userId) notFound();
   return resource;
 }

@@ -26,6 +26,14 @@ import { PaymentFailed } from "@/views/payment/Failed";
 import { PaymentPending } from "@/views/payment/Pending";
 import { PaymentSuccess } from "@/views/payment/Success";
 import { PhpDate } from "@/views/helpers";
+import type { AttemptView, Dashboard, PaymentView } from "@/db/client";
+import { interpretationFor } from "@/lib/client/interpretation";
+import { ClientDashboard } from "@/views/client/Dashboard";
+import { ClientInvoices } from "@/views/client/Invoices";
+import { ClientProfile } from "@/views/client/Profile";
+import { ClientResultDetail } from "@/views/client/ResultDetail";
+import { ClientResults } from "@/views/client/Results";
+import { ClientSessions } from "@/views/client/Sessions";
 
 const view = (settings: Record<string, string> = {}, user: View["user"] = null, flash = {}): View => buildView(settings, user, flash, "/back");
 
@@ -247,5 +255,66 @@ describe("booking & payment pages", () => {
 
   it("the payment page posts to /pay only for an approved, unpaid booking", () => {
     expect(html(pages[3]![1])).toContain('action="/booking/9/pay"');
+  });
+});
+
+describe("client pages", () => {
+  const v = view({}, { id: 1, name: "عميل", email: "c@x.test", role: "client" });
+  const at = (over: Partial<AttemptView> = {}): AttemptView => ({ id: 4, user_id: 1, assessment_name: "اختبار <هولاند>", assessment_slug: "holland", type_code: "RIA", summary: "ملخص", scores_json: { R: 30, I: 20, A: 10, S: 5, E: 5, C: 0 }, answers_json: [5, 4, 3, 2, 1], created_at: new PhpDate(new Date("2026-10-01T10:00:00Z")), ...over });
+  const consultant = consultantView({ id: 3, specializationAr: "التوجيه", bioAr: null, photo: null, pricePer30Min: "100.00", pricePer60Min: "180.00", experienceYears: 5, totalSessions: 9, reviewsCount: 2, rating: "4.5", isFeatured: false } as never, "سارة");
+  const bk = (status = "confirmed") => toBookingView({ id: 9, bookingNumber: "BK-1", bookingDate: "2026-10-10", startTime: "10:00:00", endTime: "10:30:00", durationMinutes: 30, price: "100.00", status, paymentStatus: "pending", clientNotes: null, userId: 1, consultantId: 3 } as never, consultant, new Date("2026-10-01T00:00:00Z"));
+  const pay = (over: Partial<PaymentView> = {}): PaymentView => ({ id: 1, payment_id: "PAY-1", amount: "100.00", currency: "SAR", status: "completed", status_label: "مكتمل", description: null, created_at: new PhpDate(new Date("2026-10-01T10:00:00Z")), booking: { consultant: { user: { name: "سارة" } } }, ...over });
+  const page = <T,>(items: T[]) => ({ items, page: 1, lastPage: 2, total: items.length + 10 });
+  const dashboard: Dashboard = { assessments: [at()], upcomingBookings: [bk()], recentPayments: [pay()], stats: { total_assessments: 1, total_sessions: 2, upcoming_sessions: 3, total_spent: 1234.5 } };
+  const profile = { id: 1, name: "عميل", email: "c@x.test", phone: "05", role: "client", created_at: new PhpDate(new Date("2026-01-01T00:00:00Z")) };
+
+  const pages: [string, React.ReactElement][] = [
+    ["dashboard", <ClientDashboard view={v} dashboard={dashboard} />],
+    ["results", <ClientResults view={v} results={page([at()])} />],
+    ["sessions", <ClientSessions view={v} upcomingBookings={[bk()]} pastBookings={page([bk("completed")])} />],
+    ["invoices", <ClientInvoices view={v} payments={page([pay(), pay({ booking: null, status: "refunded", status_label: "مسترد" })])} />],
+    ["profile", <ClientProfile view={v} profile={profile} />],
+    ["detail-holland", <ClientResultDetail view={v} attempt={at()} interpretation={interpretationFor("holland", "RIA")} />],
+    ["detail-mbti", <ClientResultDetail view={v} attempt={at({ assessment_slug: "mbti", type_code: "INTJ", scores_json: { E: 10, I: 15, S: 5, N: 20, T: 9, F: 1, J: 3, P: 3 } })} interpretation={interpretationFor("mbti", "INTJ")} />],
+    ["detail-mi", <ClientResultDetail view={v} attempt={at({ assessment_slug: "mi", type_code: "linguistic-logical", scores_json: { linguistic: 20, logical: 10, spatial: 5 } })} interpretation={interpretationFor("mi", "linguistic-logical")} />],
+    ["detail-other", <ClientResultDetail view={v} attempt={at({ assessment_slug: "swot", scores_json: { قوة: 10, ضعف: 5 } })} interpretation={null} />],
+    ["detail-empty", <ClientResultDetail view={v} attempt={at({ scores_json: null, answers_json: null })} interpretation={null} />],
+  ];
+
+  it.each(pages.map(([name, node]) => [name, node] as const))("%s: no leftover PHP and only real URLs", (_n, node) => {
+    const warn = vi.spyOn(console, "error").mockImplementation(() => {});
+    const markup = html(node).replace(/<script>[\s\S]*?<\/script>/g, "");
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
+    expect(markup).not.toMatch(/@(if|foreach|section|csrf)|\{\{|\}\}|undefined|NaN|\[object|TODO\(blade\)/i);
+    for (const link of internalLinks(markup)) expect(knownUrl(link), link).toBe(true);
+  });
+
+  it("dashboard shows stats, the join link and escapes names", () => {
+    const m = html(pages[0]![1]);
+    expect(m).toContain("1,235");
+    expect(m).toContain('href="/video-call/9/join"');
+    expect(m).toContain("10:00 AM");
+    expect(m).toContain("&lt;هولاند&gt;");
+  });
+
+  it("pagination links keep the page URL", () => {
+    expect(html(pages[1]![1])).toContain('href="/my-results?page=2"');
+    expect(html(pages[2]![1])).toContain('href="/my-sessions?page=2"');
+  });
+
+  it("profile posts through the action and prefills the user", () => {
+    const m = html(pages[4]![1]);
+    expect(m).toContain(`value="c@x.test"`);
+    expect(m).toContain("عميل");
+    expect(m).not.toContain('action="/profile"');
+  });
+
+  it("result detail: each assessment type shows its own explanation", () => {
+    expect(html(pages[5]![1])).toContain("الواقعي (Realistic)");
+    expect(html(pages[6]![1])).toContain("المهندس المعماري");
+    expect(html(pages[7]![1])).toContain("أقوى ذكاءاتك");
+    expect(html(pages[8]![1])).toContain("قوة");
+    expect(html(pages[5]![1])).toContain("أوافق بشدة");
   });
 });

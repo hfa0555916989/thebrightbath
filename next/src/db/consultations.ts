@@ -3,7 +3,7 @@ import { SLOT_HOLDING_STATUSES } from "./bookings";
 import type { Db } from "./index";
 import { bookings, consultants, consultantSchedules, users } from "./schema";
 import { availableSlots, type SlotDay } from "@/lib/booking/slots";
-import { canBeCancelled, paymentStatusLabel, statusLabel } from "@/lib/booking/domain";
+import { canBeCancelled, otherPartyInSession, paymentStatusLabel, statusLabel } from "@/lib/booking/domain";
 import { dateInZone } from "@/lib/time";
 import { PhpDate, storageAsset, twelveHourOf } from "@/views/helpers";
 
@@ -26,7 +26,7 @@ export interface ConsultantView {
   user: { name: string };
 }
 
-type ConsultantRow = typeof consultants.$inferSelect;
+export type ConsultantRow = typeof consultants.$inferSelect;
 
 export const consultantView = (c: ConsultantRow, userName: string): ConsultantView => ({
   id: c.id,
@@ -117,6 +117,7 @@ export interface BookingView {
   formatted_date: string;
   formatted_time: string;
   canBeCancelled: () => boolean;
+  otherPartyInSession: (viewerIsConsultant: boolean) => boolean;
   client_notes: string | null;
   user_id: number;
   consultant_id: number;
@@ -149,6 +150,7 @@ export const toBookingView = (b: typeof bookings.$inferSelect, consultant: Consu
   formatted_date: b.bookingDate,
   formatted_time: `${twelveHourOf(b.startTime)} - ${twelveHourOf(b.endTime)}`,
   canBeCancelled: () => canBeCancelled(b, now),
+  otherPartyInSession: (viewerIsConsultant) => otherPartyInSession(b, viewerIsConsultant, now),
   client_notes: b.clientNotes,
   user_id: b.userId,
   consultant_id: b.consultantId,

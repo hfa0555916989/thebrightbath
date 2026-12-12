@@ -8,6 +8,8 @@ import { encodeFlash, type Flash } from "./flash";
 export const NOTICES = {
   reset_invalid: { error: "رابط استعادة كلمة المرور غير صالح أو منتهي الصلاحية." },
   booking_wait_for_approval: { info: "يرجى الانتظار حتى يوافق المستشار على طلب الحجز" },
+  session_pay_first: { info: "يرجى إكمال الدفع أولاً للانضمام للجلسة." },
+  session_not_confirmed: { error: "لا يمكن الانضمام إلى جلسة غير مؤكدة." },
   booking_rejected: { error: "تم رفض طلب الحجز من قبل المستشار" },
 } as const satisfies Record<string, Flash>;
 
