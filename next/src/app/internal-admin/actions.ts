@@ -1,0 +1,46 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { finish, formValues } from "@/lib/auth/actions-support";
+import { canAccessAdmin, type Role } from "@/lib/auth/access";
+import { currentUser, SESSION_COOKIE } from "@/lib/auth/session-cookie";
+import { routePath } from "@/lib/routes";
+import { adminUpdateStatus } from "@/services/bookings";
+import { nowOf, UserFacingError } from "@/services/context";
+import { updateClientProfile } from "@/services/profile";
+import { runtimeContext } from "@/services/runtime";
+import { withNotice } from "@/views/notices";
+
+/** The signed-in admin (guests go to login, anyone else home with a message). */
+async function adminFromSession() {
+  const ctx = runtimeContext();
+  const request = new Request("http://internal/", { headers: { cookie: (await cookies()).toString() } });
+  const user = await currentUser(ctx.db, request, nowOf(ctx));
+  if (!user) redirect(routePath("login"));
+  if (!canAccessAdmin({ role: user.role as Role })) redirect(withNotice(routePath("home"), "admin_denied"));
+  return { ctx, user };
+}
+
+/** PUT {admin}/profile (the form posts to its own page URL) */
+export async function saveAdminProfileAction(data: FormData): Promise<void> {
+  const { ctx, user } = await adminFromSession();
+  const token = (await cookies()).get(SESSION_COOKIE)?.value ?? "";
+  await finish({ redirect: routePath("admin.profile"), flash: await updateClientProfile(ctx, user.id, formValues(data), token) });
+}
+
+/** PUT {admin}/bookings/{booking} */
+export async function updateBookingAction(data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  const form = formValues(data);
+  const id = /^[1-9]\d{0,9}$/.test(form.booking_id ?? "") ? Number(form.booking_id) : 0;
+  const back = routePath("admin.bookings.show", { booking: id });
+  try {
+    await adminUpdateStatus(ctx, id, form.status ?? "", (form.consultant_notes ?? "").trim() || null);
+  } catch (error) {
+    if (!(error instanceof UserFacingError)) throw error;
+    await finish({ redirect: back, flash: { error: error.message } });
+    return;
+  }
+  await finish({ redirect: back, flash: { success: "تم تحديث الحجز بنجاح" } });
+}

@@ -10,6 +10,7 @@ export const NOTICES = {
   booking_wait_for_approval: { info: "يرجى الانتظار حتى يوافق المستشار على طلب الحجز" },
   session_pay_first: { info: "يرجى إكمال الدفع أولاً للانضمام للجلسة." },
   session_not_confirmed: { error: "لا يمكن الانضمام إلى جلسة غير مؤكدة." },
+  admin_denied: { error: "غير مصرح لك بالوصول إلى لوحة التحكم" },
   booking_rejected: { error: "تم رفض طلب الحجز من قبل المستشار" },
 } as const satisfies Record<string, Flash>;
 

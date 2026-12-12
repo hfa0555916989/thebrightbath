@@ -134,3 +134,15 @@ export const firstChar = (value: string | null | undefined): string => [...(valu
 
 /** `Carbon::parse($time)->format('H:i')` for "HH:MM[:SS]" values. */
 export const clock = (time: string): string => new PhpDate(time).format("H:i");
+
+const AR_DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+/** now()->locale('ar')->translatedFormat('l') */
+export const arabicWeekday = (instant: Date): string => AR_DAYS[new Date(`${new PhpDate(instant).format("Y-m-d")}T00:00:00Z`).getUTCDay()] ?? "";
+
+/** PHP urlencode(): spaces become "+", everything but [A-Za-z0-9_.-] is percent-encoded */
+export const phpUrlencode = (value: string): string =>
+  encodeURIComponent(value).replace(/[!'()*~]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase()).replace(/%20/g, "+");
+
+/** request()->routeIs('admin.assessments*'): `*` matches any run of characters */
+export const routeIs = (current: string, ...patterns: string[]): boolean =>
+  patterns.some((p) => new RegExp("^" + p.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$").test(current));

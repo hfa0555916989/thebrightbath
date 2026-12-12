@@ -266,7 +266,7 @@ describe("client pages", () => {
   const pay = (over: Partial<PaymentView> = {}): PaymentView => ({ id: 1, payment_id: "PAY-1", amount: "100.00", currency: "SAR", status: "completed", status_label: "مكتمل", description: null, created_at: new PhpDate(new Date("2026-10-01T10:00:00Z")), booking: { consultant: { user: { name: "سارة" } } }, ...over });
   const page = <T,>(items: T[]) => ({ items, page: 1, lastPage: 2, total: items.length + 10 });
   const dashboard: Dashboard = { assessments: [at()], upcomingBookings: [bk()], recentPayments: [pay()], stats: { total_assessments: 1, total_sessions: 2, upcoming_sessions: 3, total_spent: 1234.5 } };
-  const profile = { id: 1, name: "عميل", email: "c@x.test", phone: "05", role: "client", created_at: new PhpDate(new Date("2026-01-01T00:00:00Z")) };
+  const profile = { id: 1, name: "عميل", email: "c@x.test", phone: "05", role: "client", created_at: new PhpDate(new Date("2026-01-01T00:00:00Z")), updated_at: new PhpDate(new Date("2026-01-02T00:00:00Z")) };
 
   const pages: [string, React.ReactElement][] = [
     ["dashboard", <ClientDashboard view={v} dashboard={dashboard} />],

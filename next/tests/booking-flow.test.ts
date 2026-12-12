@@ -50,3 +50,11 @@ describe("middleware auth", () => {
     expect(proxy(new NextRequest("https://app.test/booking/5/pay", { method: "POST" })).headers.get("location")).toBeNull();
   });
 });
+
+describe("middleware auth: لوحة الإدارة", () => {
+  it("صفحات الإدارة محمية ومسارها من ADMIN_PATH", () => {
+    for (const p of ["/control-panel", "/control-panel/bookings", "/control-panel/bookings/4", "/control-panel/users", "/control-panel/profile"]) expect(requiresAuth(p, "control-panel"), p).toBe(true);
+    expect(requiresAuth("/secret-door/users", "secret-door")).toBe(true);
+    expect(requiresAuth("/control-panel/users", "secret-door")).toBe(false);
+  });
+});

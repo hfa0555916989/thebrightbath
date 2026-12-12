@@ -137,9 +137,10 @@ export interface ProfileUser {
   phone: string | null;
   role: string;
   created_at: PhpDate;
+  updated_at: PhpDate;
 }
 
 export async function profileOf(db: Db, userId: number): Promise<ProfileUser | null> {
   const [u] = await db.select().from(users).where(eq(users.id, userId));
-  return u ? { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, created_at: new PhpDate(u.createdAt) } : null;
+  return u ? { id: u.id, name: u.name, email: u.email, phone: u.phone, role: u.role, created_at: new PhpDate(u.createdAt), updated_at: new PhpDate(u.updatedAt) } : null;
 }

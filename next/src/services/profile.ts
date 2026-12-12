@@ -10,7 +10,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export type ProfileForm = Record<string, string | undefined>;
 
-/** ClientController::updateProfile. Returns the flash to show on the way back to the form. */
+/** ClientController::updateProfile (and the admin profile form, which has no phone). Returns the flash to show on the way back to the form. */
 export async function updateClientProfile(ctx: Ctx, userId: number, form: ProfileForm, sessionToken: string): Promise<Flash> {
   const name = (form.name ?? "").trim();
   const email = normalizeEmail(form.email ?? "");
@@ -34,7 +34,8 @@ export async function updateClientProfile(ctx: Ctx, userId: number, form: Profil
   }
   if (Object.keys(errors).length) return { errors, old: safeOld({ name: form.name, email: form.email, phone: form.phone }) };
 
-  await ctx.db.update(users).set({ name, email, phone: phone || null, updatedAt: nowOf(ctx) }).where(eq(users.id, userId));
+  // the admin form has no phone field: leave the stored one alone
+  await ctx.db.update(users).set({ name, email, ...(form.phone !== undefined && { phone: phone || null }), updatedAt: nowOf(ctx) }).where(eq(users.id, userId));
   if (password !== "") await changePassword(ctx.db, userId, password, sessionToken, nowOf(ctx));
 
   return { success: "تم تحديث الملف الشخصي بنجاح" };
