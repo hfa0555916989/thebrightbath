@@ -14,7 +14,7 @@ const OPEN_STATUSES = ["new", "completed"] as const;
 const DAY = 24 * 60;
 
 /** Start of the day (in the site's time zone) that is `days` days from the day `now` falls in. */
-const dayStart = (now: Date, days = 0): Date => zonedDateTime(dateInZone(addMinutes(now, days * DAY)), "00:00:00");
+export const dayStart = (now: Date, days = 0): Date => zonedDateTime(dateInZone(addMinutes(now, days * DAY)), "00:00:00");
 
 /**
  * Start of the current week. The old site ran Carbon in Arabic, whose week starts on Saturday.

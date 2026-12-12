@@ -146,3 +146,6 @@ export const phpUrlencode = (value: string): string =>
 /** request()->routeIs('admin.assessments*'): `*` matches any run of characters */
 export const routeIs = (current: string, ...patterns: string[]): boolean =>
   patterns.some((p) => new RegExp("^" + p.split("*").map((x) => x.replace(/[.+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$").test(current));
+
+/** preg_replace('/[^0-9]/', '', $phone) — for wa.me links. */
+export const digits = (value: string | null | undefined): string => (value ?? "").replace(/[^0-9]/g, "");

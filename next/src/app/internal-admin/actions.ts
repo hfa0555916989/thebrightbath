@@ -1,13 +1,16 @@
 "use server";
 
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { finish, formValues } from "@/lib/auth/actions-support";
 import { canAccessAdmin, type Role } from "@/lib/auth/access";
 import { currentUser, SESSION_COOKIE } from "@/lib/auth/session-cookie";
 import { routePath } from "@/lib/routes";
 import { adminUpdateStatus } from "@/services/bookings";
 import { createConsultant, saveConsultantSchedule } from "@/services/adminConsultants";
+import { createAssessment } from "@/services/adminAssessments";
+import { createChapter } from "@/services/adminChapters";
+import { deleteAttempt, updateAttempt } from "@/services/adminAttempts";
 import { fileOf } from "@/services/uploads";
 import { saveCommissionRate, saveGatewaySettings } from "@/services/adminFinance";
 import { nowOf, UserFacingError } from "@/services/context";
@@ -73,4 +76,41 @@ export async function saveGatewayAction(data: FormData): Promise<void> {
   const { ctx } = await adminFromSession();
   const flash = await saveGatewaySettings(ctx, formValues(data));
   await finish({ redirect: routePath("admin.payment-settings.index"), flash });
+}
+
+/** POST {admin}/assessments (the create form posts from its own page; the index page owns that URL) */
+export async function createAssessmentAction(data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  const flash = await createAssessment(ctx, formValues(data));
+  await finish({ redirect: flash.errors ? routePath("admin.assessments.create") : routePath("admin.assessments.index"), flash });
+}
+
+/** POST {admin}/book-chapters (same: the index page owns the URL) */
+export async function createChapterAction(data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  const flash = await createChapter(ctx, formValues(data), await fileOf(data, "cover"));
+  await finish({ redirect: flash.errors ? routePath("admin.book-chapters.create") : routePath("admin.book-chapters.index"), flash });
+}
+
+/** PUT {admin}/attempts/{id} (bound to the id by the result's page) */
+export async function updateAttemptAction(id: number, data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  try {
+    await finish({ redirect: routePath("admin.attempts.show", { id }), flash: await updateAttempt(ctx, id, formValues(data)) });
+  } catch (error) {
+    if (error instanceof UserFacingError && error.status === 404) notFound();
+    throw error;
+  }
+}
+
+/** DELETE {admin}/attempts/{id} (from the list and from the result's page) */
+export async function deleteAttemptAction(id: number, data: FormData): Promise<void> {
+  void data;
+  const { ctx } = await adminFromSession();
+  try {
+    await finish({ redirect: routePath("admin.attempts.index"), flash: await deleteAttempt(ctx, id) });
+  } catch (error) {
+    if (error instanceof UserFacingError && error.status === 404) notFound();
+    throw error;
+  }
 }

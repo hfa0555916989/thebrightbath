@@ -8,7 +8,7 @@ import { UserFacingError, type Ctx } from "@/services/context";
 import { fileOf } from "@/services/uploads";
 import type { Flash } from "@/views/flash";
 
-async function formData(request: Request): Promise<FormData> {
+export async function formData(request: Request): Promise<FormData> {
   try {
     return await request.formData();
   } catch {
@@ -16,10 +16,10 @@ async function formData(request: Request): Promise<FormData> {
   }
 }
 
-const stringsOf = (data: FormData): Record<string, string> => Object.fromEntries([...data.entries()].filter((e): e is [string, string] => typeof e[1] === "string"));
+export const stringsOf = (data: FormData): Record<string, string> => Object.fromEntries([...data.entries()].filter((e): e is [string, string] => typeof e[1] === "string"));
 
 /** A missing consultant is a 404; any other user-facing refusal goes back to the page as an error. */
-async function guarded(request: Request, back: string, run: () => Promise<Flash>, ok: string): Promise<NextResponse> {
+export async function guarded(request: Request, back: string, run: () => Promise<Flash>, ok: string): Promise<NextResponse> {
   try {
     const flash = await run();
     return go(request, flash.errors ? back : ok, flash);
