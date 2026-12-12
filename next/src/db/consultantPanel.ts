@@ -1,3 +1,4 @@
+import { effectiveCommissionRate } from "./commission";
 import { and, asc, count, desc, eq, gt, sql } from "drizzle-orm";
 import { consultantView, toBookingView, type BookingView, type Page } from "./consultations";
 import type { Db } from "./index";
@@ -22,8 +23,8 @@ export interface PanelConsultant {
   bank_account_name: string | null;
   bank_account_number: string | null;
   bank_iban: string | null;
-  /** null = the default (20) */
-  commission_rate: string | null;
+  /** the rate in force: own, else the platform default */
+  commission_rate: string;
   price_per_60_min: string;
   user: { id: number; name: string; email: string };
 }
@@ -46,7 +47,7 @@ export async function consultantOfUser(db: Db, userId: number): Promise<PanelCon
     bank_account_name: c.bankAccountName,
     bank_account_number: c.bankAccountNumber,
     bank_iban: c.bankIban,
-    commission_rate: c.commissionRate,
+    commission_rate: String(await effectiveCommissionRate(db, c.commissionRate)),
     price_per_60_min: c.pricePer60Min,
     user: { id: u.id, name: u.name, email: u.email },
   };

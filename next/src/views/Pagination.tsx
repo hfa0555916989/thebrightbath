@@ -1,7 +1,7 @@
 /** Simple previous / numbered / next links (Laravel's paginator, links keep ?page=N). */
 export function Pagination({ page, lastPage, path }: { page: number; lastPage: number; path: string }) {
   if (lastPage <= 1) return null;
-  const href = (p: number) => (p === 1 ? path : `${path}?page=${p}`);
+  const href = (p: number) => (p === 1 ? path : `${path}${path.includes("?") ? "&" : "?"}page=${p}`);
   const item = "px-4 py-2 rounded-lg border text-sm";
   return (
     <nav role="navigation" aria-label="Pagination Navigation" className="flex items-center justify-center gap-2 flex-wrap">

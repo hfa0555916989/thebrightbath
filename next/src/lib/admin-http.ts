@@ -11,6 +11,9 @@ export async function withAdmin(ctx: Ctx, request: Request, run: (userId: number
   if (!sameOrigin(request)) return forbidden();
   const user = await currentUser(ctx.db, request, nowOf(ctx));
   if (!user) return go(request, routePath("login"));
-  if (!canAccessAdmin({ role: user.role as Role })) return go(request, routePath("home"), { error: "غير مصرح لك بالوصول إلى لوحة التحكم" });
+  if (!canAccessAdmin({ role: user.role as Role })) {
+    if ((request.headers.get("accept") ?? "").includes("application/json")) return NextResponse.json({ message: "غير مصرح بالوصول" }, { status: 403 });
+    return go(request, routePath("home"), { error: "غير مصرح لك بالوصول إلى لوحة التحكم" });
+  }
   return run(user.id);
 }

@@ -9,6 +9,7 @@ import { routePath } from "@/lib/routes";
 import { adminUpdateStatus } from "@/services/bookings";
 import { createConsultant, saveConsultantSchedule } from "@/services/adminConsultants";
 import { fileOf } from "@/services/uploads";
+import { saveCommissionRate, saveGatewaySettings } from "@/services/adminFinance";
 import { nowOf, UserFacingError } from "@/services/context";
 import { updateClientProfile } from "@/services/profile";
 import { runtimeContext } from "@/services/runtime";
@@ -59,4 +60,17 @@ export async function saveConsultantScheduleAction(consultantId: number, data: F
   const { ctx } = await adminFromSession();
   const flash = await saveConsultantSchedule(ctx, consultantId, formValues(data));
   await finish({ redirect: routePath("admin.consultants.schedule", { consultant: consultantId }), flash });
+}
+
+/** PUT {admin}/finance/settings (same URL as its page) */
+export async function saveCommissionAction(data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  await finish({ redirect: routePath("admin.finance.settings"), flash: await saveCommissionRate(ctx, formValues(data)) });
+}
+
+/** PUT {admin}/payment-settings (same URL as its page) */
+export async function saveGatewayAction(data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  const flash = await saveGatewaySettings(ctx, formValues(data));
+  await finish({ redirect: routePath("admin.payment-settings.index"), flash });
 }

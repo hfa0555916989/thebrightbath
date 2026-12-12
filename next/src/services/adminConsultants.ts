@@ -13,13 +13,13 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const TIME = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
 /** What the create/edit forms send back when validation fails (never the passwords). */
-const OLD_FIELDS = ["name", "email", "phone", "specialization", "specialization_ar", "bio", "bio_ar", "price_per_30_min", "price_per_60_min", "experience_years", "is_active", "is_featured"];
+const OLD_FIELDS = ["name", "email", "phone", "specialization", "specialization_ar", "bio", "bio_ar", "price_per_30_min", "price_per_60_min", "experience_years", "is_active", "is_featured", "commission_rate"];
 
 const checked = (value: string | undefined): boolean => value === "1" || value === "true" || value === "on";
 const isNumber = (v: string): boolean => v.trim() !== "" && Number.isFinite(Number(v));
 
 interface Parsed {
-  values: { name: string; email: string; phone: string; specialization: string; specializationAr: string; bio: string | null; bioAr: string | null; pricePer30Min: string; pricePer60Min: string; experienceYears: number; isActive: boolean; isFeatured: boolean };
+  values: { name: string; email: string; phone: string; specialization: string; specializationAr: string; bio: string | null; bioAr: string | null; pricePer30Min: string; pricePer60Min: string; experienceYears: number; isActive: boolean; isFeatured: boolean; commissionRate: string | null };
   password: string;
   errors: Record<string, string>;
 }
@@ -61,6 +61,10 @@ function parse(form: Form, passwordRequired: boolean): Parsed {
   if (!years) errors.experience_years = "سنوات الخبرة مطلوبة";
   else if (!/^\d+$/.test(years)) errors.experience_years = "سنوات الخبرة يجب أن تكون رقمًا صحيحًا لا يقل عن 0";
 
+  // the commission is only on the edit form; blank = the platform default
+  const commission = text("commission_rate");
+  if (commission && (!isNumber(commission) || Number(commission) < 0 || Number(commission) > 100)) errors.commission_rate = "نسبة العمولة يجب أن تكون بين 0 و100";
+
   return {
     values: {
       name,
@@ -76,6 +80,7 @@ function parse(form: Form, passwordRequired: boolean): Parsed {
       // an unchecked box sends nothing: it means "off" (the old site read it as "on" and could not deactivate)
       isActive: checked(form.is_active),
       isFeatured: checked(form.is_featured),
+      commissionRate: commission && !errors.commission_rate ? String(Number(commission)) : null,
     },
     password,
     errors,
@@ -161,6 +166,7 @@ export async function updateConsultant(ctx: Ctx, id: number, form: Form, photo: 
         experienceYears: values.experienceYears,
         isActive: values.isActive,
         isFeatured: values.isFeatured,
+        commissionRate: values.commissionRate,
         updatedAt: now,
       })
       .where(eq(consultants.id, id));

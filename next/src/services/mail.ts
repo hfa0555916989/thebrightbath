@@ -1,3 +1,4 @@
+import { effectiveCommissionRate } from "@/db/commission";
 import { desc, eq } from "drizzle-orm";
 import { claimDue, enqueueEmail, markFailed, markSent } from "@/db/outbox";
 import { getSetting } from "@/db/siteSettings";
@@ -33,7 +34,7 @@ export async function buildRenderContext(ctx: Ctx, n: Notification): Promise<Ren
     clientEmail: client.email,
     consultantName: consultantUser.name,
     consultantSpecialization: consultant.specializationAr || consultant.specialization,
-    commissionRate: consultant.commissionRate === null ? null : Number(consultant.commissionRate),
+    commissionRate: await effectiveCommissionRate(ctx.db, consultant.commissionRate),
     consultantEarnings: Number(booking.consultantEarnings),
   };
 

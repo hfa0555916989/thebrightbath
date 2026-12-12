@@ -1,3 +1,4 @@
+import { effectiveCommissionRate } from "./commission";
 import { randomBytes } from "node:crypto";
 import { and, between, eq, sql } from "drizzle-orm";
 import { evaluateCallback, evaluateResult, RECONCILE_MAX_AGE_MINUTES, RECONCILE_MIN_AGE_MINUTES, type ResultOutcome } from "@/lib/neoleap/callback";
@@ -102,7 +103,7 @@ export async function confirmBookingPayment(db: Db, transaction: TransactionRow,
     }
 
     const [consultant] = await tx.select({ rate: consultants.commissionRate }).from(consultants).where(eq(consultants.id, booking.consultantId));
-    const earnings = splitEarnings(Number(booking.price), consultant?.rate === null || consultant?.rate === undefined ? null : Number(consultant.rate));
+    const earnings = splitEarnings(Number(booking.price), await effectiveCommissionRate(tx, consultant?.rate));
 
     await tx
       .update(bookings)

@@ -3,7 +3,7 @@ import { Fragment } from "react";
 import type { View } from "@/views/context";
 import type { AdminConsultant } from "@/db/adminConsultants";
 
-export function AdminConsultantEdit({ view, consultant }: { view: View; consultant: AdminConsultant }) {
+export function AdminConsultantEdit({ view, consultant, platformRate }: { view: View; consultant: AdminConsultant; platformRate: number }) {
   const { route, old, errors, flash } = view;
   const hadOld = Object.keys(flash.old ?? {}).length > 0;
   // an unchecked box is not sent back: after a failed save it must stay unchecked
@@ -152,13 +152,14 @@ export function AdminConsultantEdit({ view, consultant }: { view: View; consulta
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">نسبة عمولة الإدارة (%)</label>
-                      <input type="number" name="commission_rate" defaultValue={old("commission_rate", String(consultant.commission_rate ?? 20))} min={0} max={100} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand-gold/20 focus:border-brand-gold" />
-                      <p className="text-xs text-gray-500 mt-1">نسبة الخصم من أرباح المستشار</p>
+                      <input type="number" name="commission_rate" defaultValue={old("commission_rate", consultant.commission_rate === null ? "" : String(consultant.commission_rate))} placeholder={String(platformRate)} min={0} max={100} step={0.1} className="w-full px-4 py-3 border border-gray-200 rounded-xl focus:ring-2 focus:ring-brand-gold/20 focus:border-brand-gold" />
+                      <p className="text-xs text-gray-500 mt-1">نسبة الخصم من أرباح المستشار. اتركها فارغة لاستخدام النسبة العامة ({platformRate}%)</p>
+                      {errors.commission_rate ? (<><p className="text-red-500 text-sm mt-1">{errors.commission_rate?.[0]}</p></>) : null}
                   </div>
                   <div>
                       <label className="block text-sm font-medium text-gray-700 mb-2">نسبة المستشار</label>
                       <div className="px-4 py-3 border border-gray-200 rounded-xl bg-green-50 text-green-700 font-bold">
-                          {100 - (consultant.commission_rate ?? 20)}%
+                          {100 - (consultant.commission_rate ?? platformRate)}%
                       </div>
                   </div>
               </div>

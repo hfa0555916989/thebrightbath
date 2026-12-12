@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getDb } from "@/db";
+import { platformCommissionRate } from "@/db/commission";
 import { adminConsultantOf } from "@/db/adminConsultants";
 import { adminContext } from "@/lib/admin-page";
 import { idParam } from "@/lib/auth/guard";
@@ -14,7 +15,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!consultant) notFound();
   return (
     <AdminFrame view={view} active="admin.consultants.edit" newAttemptsCount={newAttemptsCount}>
-      <AdminConsultantEdit view={view} consultant={consultant} />
+      <AdminConsultantEdit view={view} consultant={consultant} platformRate={await platformCommissionRate(getDb())} />
     </AdminFrame>
   );
 }

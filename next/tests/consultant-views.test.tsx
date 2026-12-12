@@ -18,7 +18,7 @@ import { ConsultantSessions } from "@/views/consultant/Sessions";
 const view = buildView({}, { id: 5, name: "سارة", email: "s@x.test", role: "counselor" }, {}, "/");
 const consultant: PanelConsultant = {
   id: 3, user_id: 5, specialization: "التوجيه", bio: "نبذة", phone: "05", rating: "4.5", reviews_count: 2, notification_email: null,
-  bank_name: "الراجحي", bank_account_name: "سارة", bank_account_number: "123", bank_iban: "SA1", commission_rate: null, price_per_60_min: "200.00",
+  bank_name: "الراجحي", bank_account_name: "سارة", bank_account_number: "123", bank_iban: "SA1", commission_rate: "20", price_per_60_min: "200.00",
   user: { id: 5, name: "سارة", email: "s@x.test" },
 };
 const row = { id: 9, bookingNumber: "BK-1", bookingDate: "2026-10-10", startTime: "10:00:00", endTime: "10:30:00", durationMinutes: 30, price: "100.00", status: "confirmed", paymentStatus: "paid", clientNotes: "ملاحظة <b>", userId: 1, consultantId: 3 };

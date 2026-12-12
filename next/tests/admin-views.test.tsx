@@ -85,7 +85,7 @@ const pages: [string, React.ReactElement][] = [
   ["consultants-empty", frame("admin.consultants.index", <AdminConsultantsIndex view={view} consultants={{ items: [], page: 1, lastPage: 1, total: 0 }} />)],
   ["consultant-create", frame("admin.consultants.create", <AdminConsultantCreate view={view} createAction={noop} />)],
   ["consultant-create-failed", frame("admin.consultants.create", <AdminConsultantCreate view={withOld({ name: "قديم", is_featured: "1" }, { email: "البريد مسجل", photo: "يجب أن يكون الملف صورة" })} createAction={noop} />)],
-  ["consultant-edit", frame("admin.consultants.edit", <AdminConsultantEdit view={view} consultant={consultant({ photo: "uploads/consultants/a.png", photo_url: "/uploads/consultants/a.png", commission_rate: 15 })} />)],
+  ["consultant-edit", frame("admin.consultants.edit", <AdminConsultantEdit view={view} platformRate={25} consultant={consultant({ photo: "uploads/consultants/a.png", photo_url: "/uploads/consultants/a.png", commission_rate: 15 })} />)],
   ["consultant-schedule", frame("admin.consultants.schedule", <AdminConsultantSchedule view={view} consultant={consultant()} schedules={{ 6: { is_available: true, start_time: "10:00:00", end_time: "14:30:00" }, 2: { is_available: false, start_time: "08:00:00", end_time: "09:00:00" } }} saveAction={noop} />)],
   ["users", frame("admin.users.index", <AdminUsers view={view} users={users} search="سا" />)],
   ["users-empty", frame("admin.users.index", <AdminUsers view={view} users={{ ...users, items: [], lastPage: 1, total: 0 }} />)],
