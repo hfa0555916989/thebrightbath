@@ -37,7 +37,8 @@ export interface View {
   user: ViewUser;
   flash: Flash;
   old: (key: string, fallback?: string) => string;
-  errors: { first: (key: string) => string; has: (key: string) => boolean; any: () => boolean; all: () => string[] };
+  /** Validation errors by field, like Laravel's MessageBag: `errors.email?.[0]`, `Object.keys(errors).length`. */
+  errors: Record<string, string[]>;
   settings: Record<string, string>;
   /** url()->previous(): the referring page when it is on this site, else "/". */
   previousUrl: string;
@@ -58,12 +59,7 @@ export function buildView(settings: Record<string, string>, user: ViewUser, flas
     user,
     flash,
     old: (key, fallback = "") => flash.old?.[key] ?? fallback,
-    errors: {
-      first: (key) => errs[key] ?? "",
-      has: (key) => key in errs,
-      any: () => Object.keys(errs).length > 0,
-      all: () => Object.values(errs),
-    },
+    errors: Object.fromEntries(Object.entries(errs).map(([field, message]) => [field, [message]])),
     settings,
     previousUrl,
   };

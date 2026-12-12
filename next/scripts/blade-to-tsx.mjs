@@ -59,6 +59,8 @@ function closing(text, open) {
 
 export function php(expr) {
   let e = expr.trim();
+  // constants of the login-code service
+  e = e.replace(/\\App\\Services\\Auth\\LoginCodeService::(\w+)/g, (_m, c) => ({ LENGTH: "6", TTL_MINUTES: "10", MAX_ATTEMPTS: "5" })[c] ?? `0 /* TODO(blade): ${c} */`);
 
   // route('name', args)
   e = rewriteCalls(e, "route", (args) => {

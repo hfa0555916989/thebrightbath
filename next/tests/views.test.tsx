@@ -91,9 +91,9 @@ describe("flash messages", () => {
 
   it("exposes errors and old input like Blade", () => {
     const v = view({}, null, { errors: { email: "البريد مطلوب" }, old: { email: "x@y.z" } });
-    expect(v.errors.first("email")).toBe("البريد مطلوب");
-    expect(v.errors.has("name")).toBe(false);
-    expect(v.errors.any()).toBe(true);
+    expect(v.errors.email?.[0]).toBe("البريد مطلوب");
+    expect(Boolean(v.errors.name)).toBe(false);
+    expect(Object.values(v.errors).flat()).toEqual(["البريد مطلوب"]);
     expect(v.old("email")).toBe("x@y.z");
     expect(v.old("name", "د")).toBe("د");
   });

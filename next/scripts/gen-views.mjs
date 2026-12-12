@@ -5,13 +5,24 @@
  *   node --experimental-strip-types scripts/gen-views.mjs <blade-path>:<OutFile>:<Component> ...
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "../..");
 for (const spec of process.argv.slice(2)) {
-  const [view, out, name] = spec.split(":");
-  const raw = execFileSync("node", ["--experimental-strip-types", resolve(root, "next/scripts/blade-to-tsx.mjs"), resolve(root, "resources/views", view)], {
+  const [view, out, name, mode] = spec.split(":");
+  let source = resolve(root, "resources/views", view);
+  let bodyClass = "";
+  if (mode === "body") {
+    // standalone page: keep only <body>…</body>, remember its classes for a wrapper element
+    const full = readFileSync(source, "utf8").replace(/\r\n/g, "\n");
+    const m = full.match(/<body([^>]*)>([\s\S]*)<\/body>/);
+    bodyClass = (m[1].match(/class="([^"]*)"/) ?? [])[1] ?? "";
+    source = resolve(mkdtempSync(resolve(tmpdir(), "gen-")), "body.blade.php");
+    writeFileSync(source, m[2]);
+  }
+  const raw = execFileSync("node", ["--experimental-strip-types", resolve(root, "next/scripts/blade-to-tsx.mjs"), source], {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
   });
@@ -19,6 +30,7 @@ for (const spec of process.argv.slice(2)) {
   const header = raw.slice(0, at);
   let body = raw.slice(at + 3).trimEnd();
   body = body.replace(/\)\s*$/, "");
+  if (mode === "body") body = `<div className=${JSON.stringify(bodyClass)}>\n${body.replace(/^<>\n?/, "").replace(/<\/>\s*$/, "")}\n</div>`;
   body = body.replace(/\.count\(\)/g, ".length").replace(/\?\.count\(\)/g, "?.length");
 
   const consts = header.split("\n").map((l) => l).join("\n");

@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { appUrl } from "@/lib/routes";
 import { getView } from "./context";
 import { PATH_HEADER } from "./flash";
 
@@ -6,7 +7,6 @@ const DEFAULT_TITLE = "الطريق المشرق للتدريب والتطوير
 const DEFAULT_DESCRIPTION = "الطريق المشرق للتدريب والتطوير - اختبارات الميول المهنية والإرشاد الوظيفي في المملكة العربية السعودية";
 const DEFAULT_KEYWORDS = "اختبار الميول المهنية، هولاند، MBTI، الذكاءات المتعددة، الإرشاد المهني، التدريب، التطوير، الطريق المشرق";
 
-export const appUrl = (): string => (process.env.APP_URL ?? "https://thebrightbath.com").replace(/\/+$/, "");
 const absolute = (url: string): string => (url.startsWith("http") ? url : appUrl() + url);
 
 export interface SeoProps {
