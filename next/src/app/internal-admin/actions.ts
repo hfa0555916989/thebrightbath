@@ -10,6 +10,8 @@ import { adminUpdateStatus } from "@/services/bookings";
 import { createConsultant, saveConsultantSchedule } from "@/services/adminConsultants";
 import { createAssessment, saveQuestions } from "@/services/adminAssessments";
 import { createChapter } from "@/services/adminChapters";
+import { createContent } from "@/services/adminContent";
+import { LOGO_FIELDS, uploadLogos } from "@/services/adminSiteSettings";
 import { deleteAttempt, updateAttempt } from "@/services/adminAttempts";
 import { fileOf } from "@/services/uploads";
 import { saveCommissionRate, saveGatewaySettings } from "@/services/adminFinance";
@@ -124,4 +126,18 @@ export async function saveQuestionsAction(assessmentId: number, data: FormData):
     if (error instanceof UserFacingError && error.status === 404) notFound();
     throw error;
   }
+}
+
+/** POST {admin}/content/{type} (bound to the type by the create page; the index page owns that URL) */
+export async function createContentAction(type: string, data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  const flash = await createContent(ctx, type, formValues(data), await fileOf(data, "image"));
+  await finish({ redirect: routePath("admin.content.index", { type }), flash });
+}
+
+/** POST {admin}/logo (the logo page owns that URL) */
+export async function uploadLogoAction(data: FormData): Promise<void> {
+  const { ctx } = await adminFromSession();
+  const files = Object.fromEntries(await Promise.all(Object.keys(LOGO_FIELDS).map(async (key) => [key, await fileOf(data, key)] as const)));
+  await finish({ redirect: routePath("admin.logo.index"), flash: await uploadLogos(ctx, files) });
 }

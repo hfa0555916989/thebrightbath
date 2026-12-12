@@ -358,6 +358,22 @@ Laravel كان فيه أمران مجدولان فقط (`routes/console.php`)، 
   - أخطاء التحقق في نماذج الفصول والنتائج لم تكن تظهر في Laravel؛ تظهر الآن رسالة في أعلى الصفحة.
 - لا متغيرات `.env` جديدة ولا migrations. الاختبارات: 761 ناجحًا، البناء ناجح، `npm audit` صفر.
 
+### المرحلة 8 (الجزء هـ-5) ✅ — المحتوى المتكرر وإعدادات الموقع والشعار (لوحة الإدارة)
+- **المحتوى المتكرر** `content/{type}`: القائمة (مع السحب والإفلات للترتيب)، الإضافة، التعديل، الحذف، التفعيل/التعطيل، إعادة الترتيب (JSON). الأنواع الـ11 كما في `ContentItemController` (`src/db/adminContent.ts`)، والنوع المجهول يرجع للرئيسية. النموذج مشترك (`ContentForm.tsx`) بحقول `meta_*` حسب النوع.
+  - الإضافة `POST content/{type}` Server Action (الرابط تملكه صفحة القائمة)، والتعديل والحذف والتفعيل `route.ts` بـ`_method`.
+  - الصورة: الملف يغلب الرابط، والتعديل بملف جديد يحذف القديم (`store_upload` على المجلد `content`).
+  - **سلوك قديم نُقل كما هو:** الحقل النصي الذي يُترك فارغًا لا يُمسح عند التعديل (`array_filter(!== null)`)؛ والخادم لا يتحقق من وجود العنوان (الحقل `required` في المتصفح فقط)؛ والبحث عن العنصر بالـid دون النوع.
+- **إعدادات الموقع** (تسعة تبويبات، كل منها `PUT site-settings/<قسم>`): يحفظ المفاتيح المرسلة فقط، والفارغ يصير `null`. الـ Hero يقبل رفع صورة أو رابطًا، و"من نحن" والرؤية والرسالة رفعًا فقط. بعد الحفظ يرجع للصفحة على تبويب الهوية البصرية (الـ`active_tab` لم يكن يُضبط في Laravel).
+- **الشعار** `logo`: أربعة حقول (الشعار، الأبيض، favicon، صورة المشاركة) بحدود النوع والحجم، ويحذف القديم.
+- الملفات: `src/db/adminContent.ts`, `src/services/{adminContent,adminSiteSettings}.ts`, `src/lib/admin-content-http.ts`, الصفحات تحت `src/app/internal-admin/{content,site-settings,logo}`, العروض `src/views/admin/{Content*,SiteSettings,LogoUpload}.tsx`, الاختبارات `tests/db/admin-content.test.ts` و`tests/admin-content-views.test.tsx` (29 اختبارًا). كُشف بالتخريب المتعمد: عكس رسالة التفعيل، حفظ كل المفاتيح بدل المرسلة، وترك ملف الصورة عند الحذف.
+- **فروق عن Laravel:**
+  - أخطاء التحقق في رفع الشعار تظهر الآن رسالة بدل أن تختفي.
+  - favicon بصيغة `ico` مقبول كما تقول الرسالة (قاعدة `image` في Laravel كانت ترفضه).
+  - معاينات صور الإعدادات تمر عبر `storageAsset` (في Laravel كانت المسارات المرفوعة تظهر مكسورة).
+  - حقل `home_cta_image` يحفظه المتحكم في Laravel لكن لا يوجد له حقل في النموذج؛ لم يُضف.
+  - عند أخطاء رفع الشعار لا يُحفظ شيء من الحقول الأخرى (في Laravel كانت التحقق قبل أي حفظ أيضًا).
+- لا متغيرات `.env` جديدة ولا migrations. الاختبارات: 790 ناجحًا، البناء ناجح، `npm audit` صفر.
+
 ### نشر المعاينة على Vercel + المحتوى الافتراضي (2026-12-12)
 - مشروع Vercel `thebrightbath` مرتبط بالمستودع (مجلد الجذر `next`)، ينشر الفرع `claude/tender-johnson-6owt70`؛ المعاينة: https://thebrightbath.vercel.app . قاعدة Neon من Marketplace (`DATABASE_URL` تلقائي). المتغيرات المضبوطة: `APP_ENCRYPTION_KEY`, `CRON_SECRET`, `APP_URL`, `ADMIN_PATH`, `APP_TIMEZONE`, `MAIL_FROM_*`, `DAILY_API_URL`.
 - `vercel-build` = `drizzle-kit migrate && next build`: الـ migrations تُشغَّل عند كل نشر.
