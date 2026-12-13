@@ -21,13 +21,15 @@ export async function GET(request: Request) {
   const source = process.env.OLD_MYSQL_URL;
   if (!source) return Response.json({ error: "OLD_MYSQL_URL is not set" }, { status: 500 });
 
-  const conn = await mysql.createConnection({ uri: source, dateStrings: true, connectTimeout: 60_000, ssl: { rejectUnauthorized: false } });
+  let conn: Awaited<ReturnType<typeof mysql.createConnection>> | undefined;
   try {
+    conn = await mysql.createConnection({ uri: source, dateStrings: true, connectTimeout: 60_000, ssl: { rejectUnauthorized: false } });
     const report = await importLegacy(getDb(), conn, { dryRun: url.searchParams.get("dry") === "1" });
     return Response.json({ ok: true, report });
   } catch (error) {
-    return Response.json({ ok: false, error: error instanceof Error ? error.message : String(error) }, { status: 500 });
+    const e = error as { message?: string; code?: string };
+    return Response.json({ ok: false, code: e.code ?? null, error: e.message ?? String(error) }, { status: 500 });
   } finally {
-    await conn.end();
+    await conn?.end().catch(() => undefined);
   }
 }
