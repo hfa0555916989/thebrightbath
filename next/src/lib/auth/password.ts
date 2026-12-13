@@ -1,4 +1,5 @@
 import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
+import bcrypt from "bcryptjs";
 
 const N = 16384;
 const R = 8;
@@ -17,7 +18,11 @@ export async function hashPassword(password: string): Promise<string> {
   return ["scrypt", N, R, P, salt.toString("base64"), hash.toString("base64")].join("$");
 }
 
+/** Hashes written by the old Laravel site (bcrypt: $2y$…). They still verify, and are upgraded on sign-in. */
+export const isLegacyHash = (stored: string): boolean => /^\$2[aby]\$/.test(stored);
+
 export async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  if (isLegacyHash(stored)) return bcrypt.compare(password, stored.replace(/^\$2y\$/, "$2b$")).catch(() => false);
   const [scheme, n, r, p, salt, hash] = stored.split("$");
   if (scheme !== "scrypt" || !n || !r || !p || !salt || !hash) return false;
 

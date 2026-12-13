@@ -235,6 +235,19 @@ describe("الدخول بكلمة المرور", () => {
     expect(await authenticate(db, "c@x.com", "pass-12345")).toMatchObject({ ok: true });
   });
 
+  it("كلمة مرور من الموقع القديم (bcrypt من Laravel) تعمل ثم تُرقّى إلى هاشنا", async () => {
+    const legacy = "$2y$10$CAEF7WRuWHL34kTl9JgNeeBf2REuFAQagIrnRMgDj/C464e/7aJ/W";
+    const user = await createUser(db, { email: "old@x.com", emailVerifiedAt: NOW, password: legacy });
+
+    expect(await authenticate(db, "old@x.com", "خاطئة")).toEqual({ ok: false, reason: "invalid" });
+    expect((await db.select().from(users).where(eq(users.id, user.id)))[0]!.password).toBe(legacy);
+
+    expect(await authenticate(db, "old@x.com", "كلمة-قديمة-12")).toMatchObject({ ok: true });
+    const [after] = await db.select().from(users).where(eq(users.id, user.id));
+    expect(after!.password.startsWith("scrypt$")).toBe(true);
+    expect(await authenticate(db, "old@x.com", "كلمة-قديمة-12")).toMatchObject({ ok: true });
+  });
+
   it("كلمة خاطئة وبريد مجهول يعطيان نفس الرد", async () => {
     await createUser(db, { email: "a@x.com", emailVerifiedAt: NOW, password: await hashPassword("pass-12345") });
 

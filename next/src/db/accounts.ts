@@ -4,7 +4,7 @@ import type { Claims } from "@/lib/auth/jwt";
 import { appleEmailVerified } from "@/lib/auth/apple";
 import type { GoogleProfile } from "@/lib/auth/google";
 import { normalizeEmail } from "@/lib/auth/login-code";
-import { DUMMY_HASH, hashPassword, isStrongEnough, verifyPassword } from "@/lib/auth/password";
+import { DUMMY_HASH, hashPassword, isLegacyHash, isStrongEnough, verifyPassword } from "@/lib/auth/password";
 import { newToken, sha256 } from "@/lib/auth/token";
 import { addMinutes } from "@/lib/time";
 import type { Db } from "./index";
@@ -112,7 +112,11 @@ export async function authenticate(db: Db, email: string, password: string): Pro
   if (!user.emailVerifiedAt && user.role === "client") {
     return { ok: false, reason: "unverified", email: address };
   }
-  return (await verifyPassword(password, user.password)) ? { ok: true, user } : { ok: false, reason: "invalid" };
+  if (!(await verifyPassword(password, user.password))) return { ok: false, reason: "invalid" };
+
+  // a password hashed by the old Laravel site: keep it working, and move it to our own hash
+  if (isLegacyHash(user.password)) await db.update(users).set({ password: await hashPassword(password) }).where(eq(users.id, user.id));
+  return { ok: true, user };
 }
 
 export interface Registration {
