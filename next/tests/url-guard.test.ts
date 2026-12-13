@@ -29,7 +29,7 @@ function pages(dir: string): string[] {
 
 describe("Next لا يقدّم رابطًا لم يكن في الموقع القديم", () => {
   /** Vercel-only plumbing with no Laravel page behind it (the Laravel scheduler ran these in-process). */
-  const INFRA = CRON_JOBS.map((job) => job.path);
+  const INFRA = [...CRON_JOBS.map((job) => job.path), "/api/import-legacy" /* TEMPORARY: one-time data copy, removed after the import */];
   const known = new Set([...routeManifest.map((r) => norm(r.uri)), ...INFRA]);
 
   it("كل page وroute في src/app يقابل رابطًا موجودًا في Laravel", () => {
